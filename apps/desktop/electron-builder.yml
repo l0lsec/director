@@ -25,6 +25,9 @@ extraResources:
     to: bin
   - from: build/sidecars/lib
     to: lib
+  # License texts of the bundled FFmpeg, vid.stab, dav1d and whisper.cpp (listed in THIRD-PARTY-NOTICES.md).
+  - from: build/sidecars/licenses
+    to: licenses
   - from: resources/mcp-stdio.cjs
     to: mcp-stdio.cjs
 mac:
@@ -32,7 +35,8 @@ mac:
     - target: dir
       arch: arm64
   category: public.app-category.video
-  # minimumSystemVersion is set by scripts/release/package.mjs from the newest macOS any bundled binary needs.
+  # minimumSystemVersion is set by scripts/release/package.mjs from the newest macOS any bundled binary needs
+  # (26.0: the sidecars are built from source for it by scripts/release/build-sidecars.mjs).
   # Ad-hoc signature; set CSC_NAME (Developer ID) and notarize for distribution to other Macs.
   identity: "-"
   hardenedRuntime: false

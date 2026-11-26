@@ -2,8 +2,11 @@
 // Copy the sidecar executables into apps/desktop/build/sidecars/bin together with every non-system
 // dynamic library they load (recursively), rewrite their load commands to point inside the bundle,
 // and ad-hoc sign every Mach-O file. The result runs on a Mac without Homebrew.
+//
+// ffmpeg, ffprobe and whisper-cli come from scripts/release/build-sidecars.mjs (built from source for the app's
+// minimum macOS), director-native from native/DirectorKit. Their licenses are copied to sidecars/licenses.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, copyFileSync, chmodSync, realpathSync, readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, copyFileSync, chmodSync, realpathSync, readdirSync, statSync, writeFileSync, readFileSync, cpSync } from 'node:fs';
 import { join, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,16 +15,13 @@ const out = join(root, 'apps', 'desktop', 'build', 'sidecars');
 const BIN = join(out, 'bin');
 const LIB = join(out, 'lib');
 
-const which = (name, extra = []) => {
-  for (const d of [...extra, '/opt/homebrew/bin', '/usr/local/bin']) { const p = join(d, name); if (existsSync(p)) return realpathSync(p); }
-  throw new Error(`${name} not found; install it first`);
-};
-const SOURCES = {
-  ffmpeg: which('ffmpeg'),
-  ffprobe: which('ffprobe'),
-  'whisper-cli': which('whisper-cli'),
-  'director-native': which('director-native', [join(root, 'native', 'DirectorKit', '.build', 'release')]),
-};
+const WORK = resolve(process.env.DIRECTOR_SIDECAR_WORK ?? join(root, 'apps', 'desktop', 'build', 'sidecars-src'));
+const built = join(WORK, 'sidecars.json');
+if (!existsSync(built)) { console.error(`BUNDLE FAIL: ${built} is missing; run node scripts/release/build-sidecars.mjs first`); process.exit(1); }
+const BUILT = JSON.parse(readFileSync(built, 'utf8'));
+const native = join(root, 'native', 'DirectorKit', '.build', 'release', 'director-native');
+if (!existsSync(native)) { console.error('BUNDLE FAIL: build native/DirectorKit first (swift build -c release)'); process.exit(1); }
+const SOURCES = { ...BUILT.binaries, 'director-native': realpathSync(native) };
 
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
 const isSystem = (p) => p.startsWith('/usr/lib/') || p.startsWith('/System/');
@@ -45,7 +45,7 @@ function resolveDep(dep, file, exe) {
       const p = join(base, rest);
       if (existsSync(p)) return p;
     }
-    for (const guess of ['/opt/homebrew/lib', '/usr/local/lib']) if (existsSync(join(guess, rest))) return join(guess, rest);
+    for (const dir of BUILT.libDirs) if (existsSync(join(dir, rest))) return join(dir, rest);
     throw new Error(`cannot resolve ${dep} for ${file}`);
   }
   return dep;
@@ -68,16 +68,13 @@ for (const [name, src] of Object.entries(SOURCES)) {
   queue.push({ src, dest, exe: src, kind: 'bin' });
 }
 
-// ggml (whisper) loads its CPU and Metal backends at runtime from a directory compiled into libggml.
-// Ship them next to the executable, which ggml also searches, and blank the compiled-in path below.
-const ggmlDir = (() => {
-  try { return run('strings', ['-a', realpathSync('/opt/homebrew/opt/ggml/lib/libggml.dylib')]).split('\n').find((l) => /\/libexec$/.test(l) && existsSync(l)) ?? null; } catch { return null; }
-})();
-if (ggmlDir) for (const f of readdirSync(ggmlDir).filter((f) => f.endsWith('.so'))) {
-  const dest = join(BIN, f);
-  copyFileSync(join(ggmlDir, f), dest);
+// ggml (whisper) loads its CPU (one per Apple Silicon generation), BLAS and Metal backends at runtime from the
+// executable's directory, so they ship next to whisper-cli.
+for (const src of BUILT.plugins) {
+  const dest = join(BIN, basename(src));
+  copyFileSync(src, dest);
   chmodSync(dest, 0o755);
-  queue.push({ src: join(ggmlDir, f), dest, exe: SOURCES['whisper-cli'], kind: 'plugin' });
+  queue.push({ src, dest, exe: SOURCES['whisper-cli'], kind: 'plugin' });
 }
 
 const work = [];
@@ -113,29 +110,27 @@ for (const w of work) {
   // Old rpaths would point back into Homebrew or the build tree.
   for (const rp of rpaths(w.dest)) execFileSync('install_name_tool', ['-delete_rpath', rp, w.dest], { stdio: 'pipe' });
 }
-if (ggmlDir) {
-  // Same-length replacement keeps the binary layout intact; the new path does not exist anywhere.
-  for (const f of readdirSync(LIB).filter((f) => f.startsWith('libggml'))) {
-    const p = join(LIB, f);
-    const buf = readFileSync(p);
-    const needle = Buffer.from(ggmlDir);
-    let at = buf.indexOf(needle);
-    while (at >= 0) {
-      Buffer.from('/nonexistent/director-ggml'.padEnd(needle.length, '\0')).copy(buf, at);
-      at = buf.indexOf(needle, at + needle.length);
-    }
-    writeFileSync(p, buf);
-  }
-}
 for (const w of work) execFileSync('codesign', ['--force', '--sign', '-', w.dest], { stdio: 'pipe' });
 
-// Any library still pointing outside the bundle or the OS is a packaging bug.
+// Any library still pointing outside the bundle or the OS is a packaging bug, and so is a compiled-in path into the
+// build directory or Homebrew (a search path that would load or leak something from this Mac).
 const leaks = [];
+const needles = [BUILT.work, '/opt/homebrew/'].map((s) => Buffer.from(s));
 for (const dir of [BIN, LIB]) for (const f of readdirSync(dir)) {
   for (const d of deps(join(dir, f))) if (!isSystem(d) && !d.startsWith('@executable_path/../lib/') && !d.startsWith('@loader_path/') && !d.startsWith('@rpath/')) leaks.push(`${f} -> ${d}`);
-  if (ggmlDir && readFileSync(join(dir, f)).includes(Buffer.from(ggmlDir))) leaks.push(`${f} still names ${ggmlDir}`);
+  const buf = readFileSync(join(dir, f));
+  for (const n of needles) if (buf.includes(n)) leaks.push(`${f} names ${n}`);
 }
 if (leaks.length) { console.error(`BUNDLE FAIL: external references remain:\n${leaks.join('\n')}`); process.exit(1); }
+
+// Licenses, and which bundled files each built component is in (statically linked ones are inside FFmpeg's libraries).
+const LICENSES = join(out, 'licenses');
+const bundledFrom = [...Object.entries(SOURCES).map(([name, src]) => [src, name]), ...BUILT.plugins.map((p) => [p, basename(p)]), ...copied.entries()];
+const components = BUILT.components.map((c) => {
+  cpSync(c.licenses, join(LICENSES, c.id), { recursive: true });
+  const files = bundledFrom.filter(([src]) => src.startsWith(c.prefix + '/')).map(([, name]) => name).sort();
+  return { name: c.name, version: c.version, license: c.license, source: c.url, sha256: c.sha256, files, linked: c.linked ?? null, vendored: c.vendored ?? null, licenses: `licenses/${c.id}` };
+});
 const size = [...readdirSync(BIN).map((f) => join(BIN, f)), ...readdirSync(LIB).map((f) => join(LIB, f))].reduce((n, p) => n + statSync(p).size, 0);
-writeFileSync(join(out, 'manifest.json'), JSON.stringify({ sources: SOURCES, libs: [...copied.values()].sort(), bytes: size }, null, 2));
+writeFileSync(join(out, 'manifest.json'), JSON.stringify({ sources: SOURCES, libs: [...copied.values()].sort(), bytes: size, minimumMacOS: BUILT.target, components, ffmpegConfiguration: BUILT.ffmpegConfiguration }, null, 2));
 console.log(`bundled ${Object.keys(SOURCES).length} sidecars and ${copied.size} libraries (${(size / 1e6).toFixed(1)} MB) into ${out}`);
