@@ -10,6 +10,7 @@ import { useEdit, setEdit, getEdit } from '../store';
 import { seek } from '../player';
 import { addMediaToTimeline } from '../commands';
 import { invoke } from '../../../shell/bridge';
+import { SpeakerIcon, EyeIcon, LockIcon } from './LaneIcons';
 import { HEADER_W, RULER_H, laneRows, timeToX, xToTime, type LaneRow } from './geometry';
 import { getLibraryMedia } from '../library/store';
 
@@ -314,11 +315,11 @@ export function Timeline() {
           const toggle = (k: 'muted' | 'hidden' | 'locked') => useProject.getState().apply([{ op: 'updateLane', id: lane.id, patch: { [k]: !lane[k] } }], `Lane ${k}`);
           return (
             <div key={r.id} className="lane-head" style={{ top: r.y, height: r.h, borderLeftColor: `var(--lane-${r.kind})` }}>
-              <span className="name">{LANE_LABEL[r.kind]}</span>
+              <span className="name" title={LANE_LABEL[r.kind]}>{LANE_LABEL[r.kind]}</span>
               <span className="lane-btns">
-                {AUDIO_LANES.has(r.kind) || r.kind === 'camera' || r.kind === 'screen' || r.kind === 'broll' ? <button className={lane.muted ? 'on' : ''} title="Mute" aria-label={`Mute ${LANE_LABEL[r.kind]}`} onClick={() => toggle('muted')}>M</button> : null}
-                {!AUDIO_LANES.has(r.kind) ? <button className={lane.hidden ? 'on' : ''} title="Hide" aria-label={`Hide ${LANE_LABEL[r.kind]}`} onClick={() => toggle('hidden')}>H</button> : null}
-                <button className={lane.locked ? 'on' : ''} title="Lock" aria-label={`Lock ${LANE_LABEL[r.kind]}`} onClick={() => toggle('locked')}>L</button>
+                {AUDIO_LANES.has(r.kind) || r.kind === 'camera' || r.kind === 'screen' || r.kind === 'broll' ? <button className={lane.muted ? 'on' : ''} aria-pressed={!!lane.muted} title={lane.muted ? 'Unmute' : 'Mute'} aria-label={`Mute ${LANE_LABEL[r.kind]}`} onClick={() => toggle('muted')}><SpeakerIcon off={!!lane.muted} /></button> : null}
+                {!AUDIO_LANES.has(r.kind) ? <button className={lane.hidden ? 'on' : ''} aria-pressed={!!lane.hidden} title={lane.hidden ? 'Show' : 'Hide'} aria-label={`Hide ${LANE_LABEL[r.kind]}`} onClick={() => toggle('hidden')}><EyeIcon off={!!lane.hidden} /></button> : null}
+                <button className={lane.locked ? 'on' : ''} aria-pressed={!!lane.locked} title={lane.locked ? 'Unlock' : 'Lock'} aria-label={`Lock ${LANE_LABEL[r.kind]}`} onClick={() => toggle('locked')}><LockIcon on={!!lane.locked} /></button>
               </span>
             </div>
           );

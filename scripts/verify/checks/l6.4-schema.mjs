@@ -33,7 +33,7 @@ export default async function () {
     await win.click('[data-testid="run-director"]');
     await win.waitForSelector('[data-testid="director-panel"] .err[role="alert"]', { timeout: 30_000 });
     const err = await win.textContent('[data-testid="director-panel"] .err[role="alert"]');
-    assert(/does not match the expected shape/.test(err), `error shown: ${err}`);
+    assert(/Claude answered in a form Director could not read/.test(err) && /Try again/.test(err), `error shown: ${err}`);
     assert((await docJson(win)) === before, 'the project changed after an invalid response');
     assert((await win.evaluate(() => globalThis.__directorProject().undoLabel)) === undoBefore, 'an undo step was added');
     return `${unit}; app: 4 invalid actions rejected with reasons (none selectable into an apply), a mixed plan refused whole, an unknown action type rejected by the schema; project byte-identical and no undo step added`;

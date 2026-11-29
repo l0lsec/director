@@ -4,6 +4,7 @@ import { useProject } from '../../project/store';
 import { getEdit } from '../store';
 import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
+import { reportError } from '../../../shell/errors';
 import { registerEditExtensions } from '../inspector/extensions';
 import { patchClip } from '../inspector/Inspector';
 import { registerCommands } from '../../palette/registry';
@@ -15,7 +16,7 @@ const dir = () => useProject.getState().dir ?? undefined;
 export async function autoReframe(clip: Clip): Promise<boolean> {
   const m = mediaOf(clip);
   const track = await invoke('video:faces', { path: m.path, projectDir: dir() });
-  if (!track.some((s) => s.faces.length)) { useShell.getState().toast('No face found to follow', 'error'); return false; }
+  if (!track.some((s) => s.faces.length)) { useShell.getState().toast('Auto reframe found no face to follow in this clip. Try a clip where your face is visible.', 'error'); return false; }
   const doc = useProject.getState().doc!;
   const x = reframeKeyframes(track, clip, { width: m.width ?? 1920, height: m.height ?? 1080 }, doc.canvas);
   return patchClip(clip.id, { fit: 'cover', transform: { ...clip.transform, x } }, 'Auto reframe');
@@ -31,7 +32,7 @@ export async function stabilize(clip: Clip, smoothing = 15): Promise<boolean> {
   useShell.getState().toast('Stabilizing (two passes)', 'info');
   const res = await invoke('video:stabilize', { path: mediaOf(clip).path, smoothing, projectDir: dir() });
   const [imp] = await invoke('media:import', { paths: [res.path], projectDir: dir(), role: mediaOf(clip).role });
-  if (!imp?.ok) return false;
+  if (!imp?.ok) throw Object.assign(new Error(imp?.error ?? 'the stabilized copy could not be added'), { code: 'JOB_FAILED' });
   const doc = useProject.getState().doc!;
   const media = { ...imp.media, name: `${mediaOf(clip).name} (stabilized)` };
   return apply([...(doc.media[media.id] ? [] : [{ op: 'addMedia' as const, media }]), { op: 'updateClip', id: clip.id, patch: { mediaId: media.id } }], 'Stabilize');
@@ -39,7 +40,10 @@ export async function stabilize(clip: Clip, smoothing = 15): Promise<boolean> {
 
 function Tools({ clip }: { clip: Clip }) {
   const [busy, setBusy] = useState('');
-  const run = (label: string, fn: () => Promise<unknown> | unknown) => { setBusy(label); Promise.resolve(fn()).finally(() => setBusy('')); };
+  const run = (label: string, fn: () => Promise<unknown> | unknown, what: string) => {
+    setBusy(label);
+    Promise.resolve().then(fn).catch((e) => reportError(e, what, () => run(label, fn, what))).finally(() => setBusy(''));
+  };
   const doc = useProject((s) => s.doc)!;
   const ramp = clip.speed.kind === 'ramp' ? Object.entries(RAMP_PRESETS).find(([, p]) => JSON.stringify(p.points) === JSON.stringify((clip.speed as { points: unknown }).points))?.[0] ?? 'custom' : '';
   return (
@@ -50,7 +54,7 @@ function Tools({ clip }: { clip: Clip }) {
         </select>
       </div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        <button className="mini" onClick={() => { try { apply(freezeFrameOps(doc, clip.id, getEdit().t), 'Freeze frame'); } catch (e) { useShell.getState().toast((e as Error).message, 'error'); } }}>Freeze frame</button>
+        <button className="mini" onClick={() => { try { apply(freezeFrameOps(doc, clip.id, getEdit().t), 'Freeze frame'); } catch (e) { reportError(e, 'Freeze frame'); } }}>Freeze frame</button>
         <button className={clip.reverse ? 'mini on' : 'mini'} onClick={() => apply(reverseOps(doc, clip.id), 'Reverse')}>Reverse</button>
       </div>
       <div className="field"><label>Layout</label>
@@ -59,10 +63,10 @@ function Tools({ clip }: { clip: Clip }) {
         </select>
       </div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        <button className="mini" disabled={!!busy} onClick={() => run('reframe', () => autoReframe(clip))}>{busy === 'reframe' ? 'Tracking' : 'Auto reframe'}</button>
-        <button className="mini" disabled={!!busy} onClick={() => run('bg', () => removeBackground(clip))}>{busy === 'bg' ? 'Segmenting' : clip.effects.some((e) => e.type === 'matte') ? 'Background removed' : 'Remove background'}</button>
-        <button className="mini" disabled={!!busy} onClick={() => run('stab', () => stabilize(clip))}>{busy === 'stab' ? 'Stabilizing' : 'Stabilize'}</button>
-        <button className="mini" disabled={!!busy} title="Cut to whoever is talking: close shots, side by side for quick exchanges" onClick={() => run('speakers', () => runSpeakerLayout(clip.id))}>{busy === 'speakers' ? 'Finding speakers' : 'Speaker layout'}</button>
+        <button className="mini" disabled={!!busy} onClick={() => run('reframe', () => autoReframe(clip), 'Auto reframe')}>{busy === 'reframe' ? 'Tracking' : 'Auto reframe'}</button>
+        <button className="mini" disabled={!!busy} onClick={() => run('bg', () => removeBackground(clip), 'Remove background')}>{busy === 'bg' ? 'Segmenting' : clip.effects.some((e) => e.type === 'matte') ? 'Background removed' : 'Remove background'}</button>
+        <button className="mini" disabled={!!busy} onClick={() => run('stab', () => stabilize(clip), 'Stabilize')}>{busy === 'stab' ? 'Stabilizing' : 'Stabilize'}</button>
+        <button className="mini" disabled={!!busy} title="Cut to whoever is talking: close shots, side by side for quick exchanges" onClick={() => run('speakers', () => runSpeakerLayout(clip.id), 'Speaker layout')}>{busy === 'speakers' ? 'Finding speakers' : 'Speaker layout'}</button>
       </div>
     </div>
   );
@@ -78,7 +82,7 @@ async function runSpeakerLayout(clipId: string) {
     const { speakerLayout } = await import('./speakers');
     const r = await speakerLayout(clipId, { from: t > c.start && t < clipEnd(c) - 1e6 ? t : undefined });
     if ('applied' in r && r.applied) useShell.getState().toast(`Speaker layout: ${r.shots} shots (${r.sideBySide} side by side) for ${r.people} ${r.people === 1 ? 'person' : 'people'}`, 'ok');
-  } catch (e) { useShell.getState().toast((e as Error).message, 'error'); }
+  } catch (e) { reportError(e, 'Speaker layout', () => runSpeakerLayout(clipId)); }
 }
 
 registerEditExtensions({ video: (clip) => <Tools clip={clip} /> });

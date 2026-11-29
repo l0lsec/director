@@ -5,6 +5,7 @@ import {
 import { useProject, ensureProject } from '../../project/store';
 import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
+import { plainReason } from '../../../shell/errors';
 import { getEdit, setEdit } from '../store';
 
 /** A file from the Files panel: its absolute path and its path below the opened folder (for the lane guess). */
@@ -43,7 +44,7 @@ async function resolve(files: PickedFile[], roleOf: (f: PickedFile) => MediaRole
   const projectDir = useProject.getState().dir ?? undefined;
   for (const [role, group] of groups) {
     const res = await invoke('media:import', { paths: group.map((f) => f.path), projectDir, role: (role || undefined) as MediaRole | undefined });
-    for (const r of res) { if (r.ok) byPath.set(r.media.path, r.media); else failed.push(`${fileName(r.path)}: ${r.error}`); }
+    for (const r of res) { if (r.ok) byPath.set(r.media.path, r.media); else failed.push(`${fileName(r.path)}. ${plainReason(r.error)}`); }
   }
   const doc = useProject.getState().doc!;
   const byHash = new Map(Object.values(doc.media).map((m) => [m.hash, m]));

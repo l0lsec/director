@@ -2,6 +2,7 @@ import type { MediaRef, Op } from '@director/engine';
 import { useProject, ensureProject } from '../../project/store';
 import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
+import { plainReason } from '../../../shell/errors';
 
 export function getLibraryMedia(id: string): MediaRef | null {
   return useProject.getState().doc?.media[id] ?? null;
@@ -21,7 +22,7 @@ export async function importPaths(paths: string[], role?: MediaRef['role']): Pro
   const added: MediaRef[] = [];
   const ops: Op[] = [];
   for (const r of res) {
-    if (!r.ok) { toast(`Could not import ${r.path.split('/').pop()}: ${r.error}`, 'error'); continue; }
+    if (!r.ok) { toast(`Could not import ${r.path.split('/').pop()}. ${plainReason(r.error)}`, 'error'); continue; }
     if (existingHashes.has(r.media.hash)) continue;
     existingHashes.add(r.media.hash);
     ops.push({ op: 'addMedia', media: r.media });

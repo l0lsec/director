@@ -9,7 +9,7 @@ import { Inspector } from './inspector/Inspector';
 import { handleEditKey, setPreset, type PresetName } from './keymap/keymap';
 import { invoke } from '../../shell/bridge';
 import './commands';
-import { getEditPanels } from './panels';
+import { getEditPanels, PANEL_GROUPS, groupOf } from './panels';
 import './files/FilesPanel';
 import './transcript/TranscriptPanel';
 import './autocut/AutoCutPanel';
@@ -23,6 +23,9 @@ import '../assistant/AssistantPanel';
 import '../agent/AgentPanel';
 import { makeReel } from './makereel/makeReel';
 import { speechMedia } from './transcript/transcripts';
+
+/** The panel last open in each group, so switching groups returns to it. */
+const lastInGroup = new Map<string, Panel>();
 
 export default function EditWorkspace() {
   const doc = useProject((s) => s.doc);
@@ -41,15 +44,24 @@ export default function EditWorkspace() {
 
   const canReel = !!doc && speechMedia(doc).length > 0;
   const panels = getEditPanels();
-  const tabs: Array<{ id: Panel; label: string }> = [{ id: 'media', label: 'Media' }, ...panels.map((p) => ({ id: p.id, label: p.label }))];
+  const labels = new Map<Panel, string>([['media', 'Project media'], ...panels.map((p) => [p.id, p.label] as [Panel, string])]);
+  const known = new Set(PANEL_GROUPS.flatMap((g) => g.panels));
+  const groups = PANEL_GROUPS.map((g, i) => ({ ...g, panels: [...g.panels, ...(i === PANEL_GROUPS.length - 1 ? [...labels.keys()].filter((id) => !known.has(id)) : [])].filter((id) => labels.has(id)) })).filter((g) => g.panels.length);
+  const group = groups.find((g) => g.panels.includes(panel)) ?? groups[0]!;
+  lastInGroup.set(groupOf(panel).id, panel);
   const Active = panels.find((p) => p.id === panel)?.component;
 
   return (
     <div className="edit" data-testid="edit-workspace">
       <aside className="edit-left panel">
-        <div className="tabs" role="tablist">
-          {tabs.map((t) => <button key={t.id} role="tab" aria-selected={panel === t.id} onClick={() => setEdit({ panel: t.id })}>{t.label}</button>)}
+        <div className="tab-groups" role="tablist" aria-label="Panel groups">
+          {groups.map((g) => <button key={g.id} role="tab" data-group={g.id} aria-selected={group.id === g.id} onClick={() => setEdit({ panel: lastInGroup.get(g.id) ?? g.panels[0]! })}>{g.label}</button>)}
         </div>
+        {group.panels.length > 1 && (
+          <div className="tabs" role="tablist" aria-label={`${group.label} panels`}>
+            {group.panels.map((id) => <button key={id} role="tab" data-panel={id} aria-selected={panel === id} onClick={() => setEdit({ panel: id })}>{labels.get(id)}</button>)}
+          </div>
+        )}
         {panel === 'media' || !Active ? <Library /> : <Active />}
       </aside>
       <section className="edit-center"><Preview /></section>

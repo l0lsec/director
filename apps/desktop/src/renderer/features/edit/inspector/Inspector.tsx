@@ -68,7 +68,7 @@ function ClipPanel({ doc, clip }: { doc: Project; clip: Clip }) {
     <>
       <Section title={clip.text ? 'Text' : media ? media.name : clip.kind}>
         {clip.text && <TextFields clip={clip} />}
-        <div className="field"><label>Enabled</label><input type="checkbox" aria-label="Clip enabled" checked={clip.enabled} onChange={(e) => patchClip(clip.id, { enabled: e.target.checked }, 'Enable clip')} /></div>
+        <label className="field check"><span className="field-name">Enabled</span><input type="checkbox" aria-label="Clip enabled" checked={clip.enabled} onChange={(e) => patchClip(clip.id, { enabled: e.target.checked }, 'Enable clip')} /></label>
       </Section>
       {visual && (
         <Section title="Transform">
@@ -100,7 +100,7 @@ function ClipPanel({ doc, clip }: { doc: Project; clip: Clip }) {
             {[0.25, 0.5, 1, 1.25, 1.5, 2, 3, 4].map((r) => <button key={r} className={rate === r ? 'mini on' : 'mini'} onClick={() => apply(setSpeedOps(doc, clip.id, r, getEdit().ripple), `Speed ${r}x`)}>{r}x</button>)}
           </div>
           <div className="field"><label>Custom</label><input type="number" min={0.05} max={20} step={0.05} value={rate} aria-label="Speed" onChange={(e) => { const r = Number(e.target.value); if (r >= 0.05 && r <= 20) apply(setSpeedOps(doc, clip.id, r, getEdit().ripple), `Speed ${r}x`); }} /></div>
-          <div className="field"><label>Keep pitch</label><input type="checkbox" aria-label="Keep pitch" checked={clip.speed.preservePitch} onChange={(e) => patchClip(clip.id, { speed: { ...clip.speed, preservePitch: e.target.checked } }, 'Keep pitch')} /></div>
+          <label className="field check"><span className="field-name">Keep pitch</span><input type="checkbox" aria-label="Keep pitch" checked={clip.speed.preservePitch} onChange={(e) => patchClip(clip.id, { speed: { ...clip.speed, preservePitch: e.target.checked } }, 'Keep pitch')} /></label>
           {ext.speed?.(clip)}
         </Section>
       )}
@@ -110,7 +110,7 @@ function ClipPanel({ doc, clip }: { doc: Project; clip: Clip }) {
           <div className="field"><label>Fade in</label><input type="range" min={0} max={5} step={0.05} value={clip.audio.fadeIn / 1e6} aria-label="Fade in" onChange={(e) => patchClip(clip.id, { audio: { ...clip.audio!, fadeIn: Math.round(Number(e.target.value) * 1e6) } }, 'Fade in')} /><span className="unit">{(clip.audio.fadeIn / 1e6).toFixed(2)} s</span></div>
           <div className="field"><label>Fade out</label><input type="range" min={0} max={5} step={0.05} value={clip.audio.fadeOut / 1e6} aria-label="Fade out" onChange={(e) => patchClip(clip.id, { audio: { ...clip.audio!, fadeOut: Math.round(Number(e.target.value) * 1e6) } }, 'Fade out')} /><span className="unit">{(clip.audio.fadeOut / 1e6).toFixed(2)} s</span></div>
           <div className="field"><label>Pan</label><input type="range" min={-1} max={1} step={0.05} value={clip.audio.pan} aria-label="Pan" onChange={(e) => patchClip(clip.id, { audio: { ...clip.audio!, pan: Number(e.target.value) } }, 'Pan')} /></div>
-          <div className="field"><label>Mute</label><input type="checkbox" aria-label="Mute clip" checked={clip.audio.muted} onChange={(e) => patchClip(clip.id, { audio: { ...clip.audio!, muted: e.target.checked } }, 'Mute clip')} /></div>
+          <label className="field check"><span className="field-name">Mute</span><input type="checkbox" aria-label="Mute clip" checked={clip.audio.muted} onChange={(e) => patchClip(clip.id, { audio: { ...clip.audio!, muted: e.target.checked } }, 'Mute clip')} /></label>
           {ext.audio?.(clip)}
         </Section>
       )}

@@ -1,4 +1,7 @@
-.files { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+/* At the smallest window sizes the panel scrolls as a whole, so the preview and its Add buttons are never cut off. */
+.files { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow-y: auto; }
+.files > * { flex-shrink: 0; }
+.files > .fb-tree { flex-shrink: 1; }
 .fb-bar { display: flex; gap: 6px; padding: 8px 8px 0; }
 .fb-bar select, .fb-bar input { flex: 1; min-width: 0; }
 .files .lib-filters { padding-top: 8px; }

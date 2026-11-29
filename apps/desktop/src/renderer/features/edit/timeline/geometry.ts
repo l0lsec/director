@@ -1,6 +1,6 @@
 import type { LaneKind, Project } from '@director/engine';
 
-export const HEADER_W = 150;
+export const HEADER_W = 176;
 export const RULER_H = 28;
 export const LANE_H: Record<LaneKind, number> = { graphics: 40, titles: 40, captions: 40, broll: 56, screen: 56, camera: 64, voice: 48, music: 44, sfx: 40 };
 

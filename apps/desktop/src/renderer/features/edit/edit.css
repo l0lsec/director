@@ -3,9 +3,12 @@
 .edit-center { grid-row: 1; grid-column: 2; min-height: 0; }
 .edit-right { grid-row: 1; grid-column: 3; min-height: 0; display: flex; flex-direction: column; }
 .edit-bottom { grid-row: 2; grid-column: 1 / 4; display: flex; flex-direction: column; min-height: 0; }
-.edit .tabs { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.edit .tabs button { border: none; background: transparent; padding: 5px 9px; font-size: 12px; color: var(--text-dim); }
-.edit .tabs button[aria-selected='true'] { background: var(--bg-3); color: var(--text); }
+.edit .tab-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 6px 6px 0; padding: 2px; background: var(--bg-3); border-radius: 8px; }
+.edit .tab-groups button { border: none; background: transparent; min-height: 32px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+.edit .tab-groups button[aria-selected='true'] { background: var(--bg-1); color: var(--text); }
+.edit .tabs { display: flex; gap: 2px; padding: 4px 6px 0; border-bottom: 1px solid var(--line); }
+.edit .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; min-height: 32px; padding: 4px 10px; font-size: 12px; color: var(--text-dim); }
+.edit .tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); }
 .library { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .library.over { outline: 2px dashed var(--accent); outline-offset: -6px; }
 .lib-bar { display: flex; gap: 6px; padding: 8px; }
@@ -33,17 +36,21 @@
 .toolbar .seg button[aria-pressed='true'] { background: var(--bg-1); color: var(--accent); }
 .timeline { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
 .timeline canvas { position: absolute; top: 0; touch-action: none; }
-.lane-headers { position: absolute; left: 0; top: 0; width: 150px; background: var(--bg-1); border-right: 1px solid var(--line); z-index: 2; }
+.lane-headers { position: absolute; left: 0; top: 0; width: 176px; background: var(--bg-1); border-right: 1px solid var(--line); z-index: 2; }
 .lane-head { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 8px; border-left: 3px solid transparent; font-size: 12px; }
 .ruler-head { top: 0; font: 11px var(--mono); color: var(--accent); border-bottom: 1px solid var(--line); }
-.lane-btns { display: flex; gap: 2px; }
-.lane-btns button { padding: 1px 5px; font-size: 10px; background: transparent; }
+.lane-head .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane-btns { display: flex; gap: 2px; flex-shrink: 0; }
+.lane-btns button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-color: transparent; background: transparent; color: var(--text-dim); }
+.lane-btns button:hover { border-color: var(--line); color: var(--text); }
 .lane-btns button.on { background: var(--accent); color: var(--accent-ink); }
 .inspector { flex: 1; }
 .insp-section { padding: 8px 12px 10px; border-bottom: 1px solid var(--line); }
 .insp-section h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .field { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .field > label { width: 74px; flex-shrink: 0; }
+.field > .field-name { width: 74px; flex-shrink: 0; }
+.field.check { min-height: 32px; cursor: pointer; }
 .field input[type='range'] { flex: 1; min-width: 40px; }
 .field input[type='number'] { width: 64px; }
 .field .unit { color: var(--text-faint); font-size: 11px; min-width: 22px; }
@@ -73,3 +80,14 @@
 .style-grid .style.on { outline: 2px solid var(--accent); }
 
 .fx { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; }
+
+/* Target size (law 2): every control in Edit is at least 32 px tall, primary actions 40 px. A dense editor cannot give
+   every control 40 px without pushing the timeline off screen, so 32 px is the floor and the one dominant action per
+   section gets the full size. Range inputs keep their thin track and grow only their hit area. */
+.edit button, .edit select, .edit input[type='number'], .edit input[type='text'], .edit input[type='search'] { min-height: 32px; }
+.edit button.primary { min-height: 40px; }
+.edit button.mini, .edit button.chip { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+.edit .kf { min-width: 28px; }
+.edit input[type='range'] { height: 32px; margin: 0; }
+.edit input[type='checkbox'] { width: 16px; height: 16px; margin: 0; }
+.edit label.row:has(> input[type='checkbox']) { min-height: 32px; align-items: center; gap: 6px; cursor: pointer; }

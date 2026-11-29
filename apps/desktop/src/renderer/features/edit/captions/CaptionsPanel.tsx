@@ -5,6 +5,7 @@ import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
 import { ensureTranscripts } from '../transcript/transcripts';
 import { registerEditPanel } from '../panels';
+import { reportError } from '../../../shell/errors';
 
 export function CaptionsPanel() {
   const doc = useProject((s) => s.doc);
@@ -19,7 +20,7 @@ export function CaptionsPanel() {
       const d = useProject.getState().doc!;
       useProject.getState().apply(captionOps(d, timelineWords(d), o), 'Generate captions');
       void invoke('settings:set', { key: 'captions.style', value: o.styleId });
-    } finally { setBusy(false); }
+    } catch (e) { reportError(e, 'Generating captions', () => void generate()); } finally { setBusy(false); }
   };
   const save = async (format: 'srt' | 'vtt') => {
     if (!doc) return;

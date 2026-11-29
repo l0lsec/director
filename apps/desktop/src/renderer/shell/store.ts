@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { WorkspaceId } from './workspaces';
 
-interface Toast { id: number; text: string; tone?: 'ok' | 'error' | 'info' }
+export interface ToastAction { label: string; run: () => unknown }
+interface Toast { id: number; text: string; tone?: 'ok' | 'error' | 'info'; action?: ToastAction }
 
 interface ShellState {
   workspace: WorkspaceId;
@@ -11,7 +12,8 @@ interface ShellState {
   toasts: Toast[];
   setWorkspace: (w: WorkspaceId) => void;
   setProjectName: (n: string | null) => void;
-  toast: (text: string, tone?: Toast['tone']) => void;
+  /** Errors and toasts with an action (Retry, Undo) stay longer, so there is time to read them and act. */
+  toast: (text: string, tone?: Toast['tone'], opts?: { action?: ToastAction }) => void;
   dismiss: (id: number) => void;
 }
 
@@ -23,10 +25,10 @@ export const useShell = create<ShellState>((set) => ({
   toasts: [],
   setWorkspace: (workspace) => set({ workspace }),
   setProjectName: (projectName) => set({ projectName }),
-  toast: (text, tone = 'info') => {
+  toast: (text, tone = 'info', opts) => {
     const id = nextToast++;
-    set((s) => ({ toasts: [...s.toasts, { id, text, tone }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4000);
+    set((s) => ({ toasts: [...s.toasts, { id, text, tone, ...(opts?.action ? { action: opts.action } : {}) }] }));
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), tone === 'error' || opts?.action ? 8000 : 4000);
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));

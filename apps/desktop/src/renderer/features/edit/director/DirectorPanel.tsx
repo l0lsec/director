@@ -4,6 +4,7 @@ import { timelineDuration } from '@director/engine';
 import type { Reference } from '@director/library';
 import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
+import { plainError } from '../../../shell/errors';
 import { lib, useBrand, loadBrands } from '../../../shell/library';
 import { useProject } from '../../project/store';
 import { registerEditPanel } from '../panels';
@@ -41,7 +42,7 @@ export function DirectorPanel() {
   const [refId, setRefId] = useState<string>('');
   const [target, setTarget] = useState<number | ''>('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; settings?: boolean } | null>(null);
   const [p, setP] = useState<Proposal | null>(null);
   const [keep, setKeep] = useState<Set<number>>(new Set());
   const [hasKey, setHasKey] = useState<boolean | null>(null);
@@ -57,12 +58,12 @@ export function DirectorPanel() {
       const r = await runDirector(goal, { refId: refId || null, targetSec: target === '' ? null : target });
       setP({ summary: r.summary, actions: r.actions, costUsd: r.costUsd, problems: r.plan.problems, baseVersion: version });
       setKeep(new Set(r.plan.ok ? r.actions.map((_, i) => i) : []));
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { const code = (e as { code?: string }).code; setError({ text: plainError(e, 'The Director'), settings: code === 'CLAUDE_NO_KEY' || code === 'CLAUDE_AUTH' }); } finally { setBusy(false); }
   };
   const apply = () => {
     if (!p) return;
     const r = applyDirector(p.actions, keep, p.summary);
-    if (!r.ok) { setError(r.problems.map((x) => x.reason).join('; ') || 'Could not apply'); return; }
+    if (!r.ok) { setError({ text: `These edits no longer fit the project${r.problems.length ? ` (${r.problems.map((x) => x.reason).join('; ')})` : ''}. Propose edits again for a fresh set; nothing was changed.` }); return; }
     toast(`Director: ${keep.size} edit${keep.size === 1 ? '' : 's'} applied${r.removedUs ? `, ${f(r.removedUs)} s shorter` : ''}. One Cmd+Z undoes all of it.`, 'ok');
     setP(null);
   };
@@ -80,7 +81,7 @@ export function DirectorPanel() {
       </div>
       <button className="primary" onClick={() => void run()} disabled={busy} data-testid="run-director">{busy ? 'Thinking...' : 'Propose edits'}</button>
       <p className="hint">Sends the transcript and a text summary of the timeline ({f(timelineDuration(doc))} s). Nothing changes until you apply.</p>
-      {error && <div className="err" role="alert">{error}</div>}
+      {error && <div className="err row" role="alert" data-testid="director-error" style={{ alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>{error.text}</span><button className="mini" disabled={busy} onClick={error.settings ? openSettings : () => void run()}>{error.settings ? 'Open Settings' : 'Try again'}</button></div>}
       {p && (
         <div className="col" data-testid="director-proposal">
           <strong>{p.summary}</strong>

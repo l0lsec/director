@@ -6,3 +6,16 @@ export interface EditPanel { id: Panel; label: string; component: ComponentType;
 const panels: EditPanel[] = [];
 export function registerEditPanel(p: EditPanel): void { const i = panels.findIndex((x) => x.id === p.id); if (i >= 0) panels[i] = p; else panels.push(p); panels.sort((a, b) => a.order - b.order); }
 export function getEditPanels(): EditPanel[] { return panels; }
+
+/** The left panel's four groups (Hick's law: four choices, then two or three). A panel not listed joins the last group. */
+export interface PanelGroup { id: string; label: string; panels: Panel[] }
+export const PANEL_GROUPS: PanelGroup[] = [
+  { id: 'media', label: 'Media', panels: ['media', 'files'] },
+  { id: 'cut', label: 'Cut', panels: ['transcript', 'effects'] },
+  { id: 'style', label: 'Style', panels: ['text', 'captions', 'audio'] },
+  { id: 'ai', label: 'AI', panels: ['director', 'assistant', 'agent'] },
+];
+/** The group a panel belongs to. */
+export function groupOf(panel: Panel): PanelGroup {
+  return PANEL_GROUPS.find((g) => g.panels.includes(panel)) ?? PANEL_GROUPS[PANEL_GROUPS.length - 1]!;
+}

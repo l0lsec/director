@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { FileKind } from '@director/engine';
 import { invoke, onEvent } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
+import { plainReason, plainError } from '../../../shell/errors';
 
 export interface FileEntry { name: string; path: string; rel: string; type: 'dir' | FileKind; size: number; mtimeMs: number }
 export interface Listing { dir: string; entries: FileEntry[]; skipped: number }
@@ -31,7 +32,7 @@ export const useFiles = create<FilesState>(() => ({
 const set = useFiles.setState;
 const get = useFiles.getState;
 const toast = (m: string, k: 'info' | 'ok' | 'error' = 'info') => useShell.getState().toast(m, k);
-const errMsg = (e: unknown) => (e as Error)?.message ?? String(e);
+const errMsg = (e: unknown) => plainReason(e);
 
 export async function loadDir(dir: string): Promise<Listing | null> {
   try {
@@ -76,7 +77,7 @@ export async function addRoot(path: string): Promise<void> {
     resetView(r.current);
     set({ roots: r.roots });
     if (r.current) await loadDir(r.current);
-  } catch (e) { toast(errMsg(e), 'error'); }
+  } catch (e) { toast(plainError(e, 'Opening the folder'), 'error'); }
 }
 export async function switchRoot(path: string): Promise<void> {
   const r = await invoke('files:setCurrent', { path });

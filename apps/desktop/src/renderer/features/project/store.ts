@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { History, type HistoryEntry, type Op, type Project } from '@director/engine';
 import { invoke } from '../../shell/bridge';
 import { useShell } from '../../shell/store';
+import { plainError, plainReason } from '../../shell/errors';
 
 interface ProjectState {
   doc: Project | null;
@@ -38,7 +39,7 @@ function journal(projectId: string, ops: Op[]): void {
     .then(() => invoke('project:journal', { projectId, seq: mySeq, ops }))
     .catch((err: Error) => {
       useProject.setState({ lastError: err.message });
-      useShell.getState().toast(`Could not save change: ${err.message}`, 'error');
+      useShell.getState().toast(`Director could not save your last change to disk. ${plainReason(err)} Your edit is still on screen; keep the app open and try again.`, 'error');
     });
 }
 
@@ -93,7 +94,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     try {
       history.apply(ops, label);
     } catch (err) {
-      useShell.getState().toast(`${label} failed: ${(err as Error).message}`, 'error');
+      useShell.getState().toast(plainError(err, label), 'error');
       return false;
     }
     journal(history.doc.id, ops);

@@ -56,6 +56,10 @@ label { color: var(--text-dim); font-size: 12px; }
 .scroll { overflow: auto; min-height: 0; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--bg-3); color: var(--text-dim); font-size: 11px; }
 .toast { position: fixed; right: 16px; bottom: 16px; background: var(--bg-3); border: 1px solid var(--line); padding: 10px 14px; border-radius: var(--radius); z-index: 50; }
+.toast { display: flex; align-items: center; gap: 10px; }
+.toast-text { flex: 1; cursor: default; }
+.toast-action { min-height: 32px; padding: 4px 12px; font-weight: 600; }
+.toast-close { min-height: 32px; min-width: 32px; padding: 0; border: none; background: transparent; color: var(--text-faint); font-size: 16px; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: grid; place-items: center; z-index: 40; }
 .modal { background: var(--bg-1); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 420px; max-width: 760px; max-height: 80vh; overflow: auto; }
 kbd { font-family: var(--mono); font-size: 11px; background: var(--bg-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }

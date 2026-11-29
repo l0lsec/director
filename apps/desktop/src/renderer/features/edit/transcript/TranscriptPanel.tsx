@@ -6,6 +6,7 @@ import { useEdit } from '../store';
 import { seek } from '../player';
 import { ensureTranscripts } from './transcripts';
 import { registerEditPanel } from '../panels';
+import { reportError } from '../../../shell/errors';
 
 const FILLERS = new Set(DEFAULT_FILLERS);
 
@@ -41,7 +42,7 @@ export function TranscriptPanel() {
   return (
     <div className="transcript" data-testid="transcript-panel">
       <div className="lib-bar">
-        <button className="primary" disabled={busy} onClick={() => { setBusy(true); void ensureTranscripts().finally(() => setBusy(false)); }}>{busy ? 'Transcribing' : words.length ? 'Update' : 'Transcribe'}</button>
+        <button className="primary" disabled={busy} onClick={() => { setBusy(true); void ensureTranscripts().catch((e) => reportError(e, 'Transcription')).finally(() => setBusy(false)); }}>{busy ? 'Transcribing' : words.length ? 'Update' : 'Transcribe'}</button>
         <input placeholder="Find in transcript" aria-label="Find in transcript" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {sel && <div className="row" style={{ padding: '0 8px 6px' }}><button className="mini danger" onClick={del}>Delete {Math.abs(sel.b - sel.a) + 1} words</button><button className="mini" onClick={() => setSel(null)}>Clear</button></div>}
