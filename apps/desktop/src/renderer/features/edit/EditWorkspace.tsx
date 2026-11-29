@@ -22,6 +22,7 @@ import './director/DirectorPanel';
 import '../assistant/AssistantPanel';
 import '../agent/AgentPanel';
 import { makeReel } from './makereel/makeReel';
+import { speechMedia } from './transcript/transcripts';
 
 export default function EditWorkspace() {
   const doc = useProject((s) => s.doc);
@@ -38,6 +39,7 @@ export default function EditWorkspace() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const canReel = !!doc && speechMedia(doc).length > 0;
   const panels = getEditPanels();
   const tabs: Array<{ id: Panel; label: string }> = [{ id: 'media', label: 'Media' }, ...panels.map((p) => ({ id: p.id, label: p.label }))];
   const Active = panels.find((p) => p.id === panel)?.component;
@@ -59,9 +61,10 @@ export default function EditWorkspace() {
           </div>
           <label className="row"><input type="checkbox" checked={snapping} onChange={(e) => setEdit({ snapping: e.target.checked })} /> Snap</label>
           <label className="row"><input type="checkbox" checked={ripple} onChange={(e) => setEdit({ ripple: e.target.checked })} /> Ripple</label>
-          <button className="primary mini" data-testid="make-reel" onClick={() => void makeReel()} title="Best takes, remove pauses and fillers, captions, zooms (one undo)">Make Reel</button>
+          <button className="primary mini" data-testid="make-reel" disabled={!canReel} onClick={() => void makeReel()} title={canReel ? 'Best takes, remove pauses and fillers, captions, zooms (one undo)' : 'Add a recording with speech to the timeline first'}>Make Reel</button>
+          {!canReel && doc && <span className="hint" data-testid="make-reel-why">Add a recording to make a reel</span>}
           <button className="mini" disabled={!canUndo} title={undoLabel ? `Undo ${undoLabel}` : 'Undo'} onClick={() => useProject.getState().undo()}>Undo</button>
-          <button className="mini" disabled={!canRedo} onClick={() => useProject.getState().redo()}>Redo</button>
+          <button className="mini" disabled={!canRedo} title="Redo" onClick={() => useProject.getState().redo()}>Redo</button>
           <span style={{ flex: 1 }} />
           <label className="row">Shortcuts
             <select value={preset} aria-label="Shortcut preset" onChange={(e) => { const v = e.target.value as PresetName; setPreset(v); setP(v); void invoke('settings:set', { key: 'edit.keymap', value: v }); }}>

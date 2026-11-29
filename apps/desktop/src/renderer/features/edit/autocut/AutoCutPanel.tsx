@@ -3,7 +3,7 @@ import { timelineWords, planAutoCut, cutOps, removedDuration, DEFAULT_AUTOCUT, t
 import { formatDuration } from '@director/engine';
 import { useProject } from '../../project/store';
 import { seek } from '../player';
-import { ensureTranscripts } from '../transcript/transcripts';
+import { ensureTranscripts, speechMedia } from '../transcript/transcripts';
 import { registerEditPanel } from '../panels';
 
 export function AutoCutPanel() {
@@ -18,12 +18,14 @@ export function AutoCutPanel() {
   return (
     <div className="autocut" data-testid="autocut-panel">
       <div className="section col" style={{ padding: 10 }}>
-        {!words.length && <button className="primary" disabled={busy} onClick={() => { setBusy(true); void ensureTranscripts().finally(() => setBusy(false)); }}>{busy ? 'Transcribing' : 'Transcribe first'}</button>}
+        {!words.length && (speechMedia(doc).length
+          ? <><p className="hint" style={{ margin: 0 }}>AutoCut finds pauses and fillers in the transcript.</p><button className="primary" disabled={busy} onClick={() => { setBusy(true); void ensureTranscripts().finally(() => setBusy(false)); }}>{busy ? 'Transcribing...' : 'Transcribe to find pauses'}</button></>
+          : <p className="hint" style={{ margin: 0 }} data-testid="autocut-empty">Add a recording with speech to the timeline, then AutoCut can find its pauses and filler words.</p>)}
         <div className="field"><label>Pauses over</label><input type="range" min={150} max={1500} step={25} value={o.minPause / 1000} aria-label="Minimum pause" onChange={(e) => setO({ ...o, minPause: Number(e.target.value) * 1000 })} /><span className="unit">{(o.minPause / 1e6).toFixed(2)} s</span></div>
         <div className="field"><label>Keep air</label><input type="range" min={0} max={300} step={10} value={o.keep / 1000} aria-label="Padding" onChange={(e) => setO({ ...o, keep: Number(e.target.value) * 1000 })} /><span className="unit">{(o.keep / 1000).toFixed(0)} ms</span></div>
         <label className="row"><input type="checkbox" checked={!!o.fillers} onChange={(e) => setO({ ...o, fillers: e.target.checked ? DEFAULT_AUTOCUT.fillers : false })} /> Remove filler words (um, uh, ah)</label>
         <label className="row"><input type="checkbox" checked={o.trimEnds} onChange={(e) => setO({ ...o, trimEnds: e.target.checked })} /> Trim silence at the start and end</label>
-        <button className="primary" disabled={!plan.length} onClick={apply} data-testid="autocut-apply">Remove {plan.length} pauses and fillers ({formatDuration(removedDuration(plan))})</button>
+        {words.length > 0 && <button className="primary" disabled={!plan.length} title={plan.length ? undefined : 'Nothing to remove at these settings'} onClick={apply} data-testid="autocut-apply">Remove {plan.length} pauses and fillers ({formatDuration(removedDuration(plan))})</button>}
       </div>
       <div className="scroll" style={{ flex: 1 }}>
         {plan.map((r, i) => (
