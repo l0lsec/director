@@ -11,6 +11,7 @@ fixtures/media/
 apps/desktop/release/
 apps/desktop/build/app/
 apps/desktop/build/sidecars/
+apps/desktop/build/sidecars-src/
 native/DirectorKit/.build/
 
 # Personal build-process records (unlazy gate ledgers); kept locally, not published

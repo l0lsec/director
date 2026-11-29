@@ -59,7 +59,7 @@ Claude features (script drafting, the Director edit pass) need your own Anthropi
 node scripts/release/package.mjs
 ```
 
-This builds `apps/desktop/release/mac-arm64/Director.app` with ffmpeg, whisper.cpp and the native helper bundled inside, so it runs on a Mac without Homebrew. The bundled tools come from Homebrew, which builds them for the macOS version they were installed on, so the packaged app requires that macOS version or later; the script sets the app's minimum system version to match. It is signed ad hoc, which is enough for the Mac that built it. With a Developer ID Application certificate in your keychain, the same command signs it with the hardened runtime. If a `notarytool` keychain profile named `director-notary` exists, it also notarizes the app.
+This builds `apps/desktop/release/mac-arm64/Director.app` with ffmpeg, whisper.cpp and the native helper bundled inside, so it runs on a Mac without Homebrew. The first run builds FFmpeg (with only the codecs and filters Director uses) and whisper.cpp (with Metal) from pinned source releases for macOS 26.0 (`scripts/release/build-sidecars.mjs`, about 10 minutes; later runs reuse the build), so the packaged app runs on macOS 26 or later. Building needs Xcode's command line tools, `cmake` and `pkg-config`; meson and ninja for dav1d are installed into a private virtualenv under `apps/desktop/build/sidecars-src`. It is signed ad hoc, which is enough for the Mac that built it. With a Developer ID Application certificate in your keychain, the same command signs it with the hardened runtime. If a `notarytool` keychain profile named `director-notary` exists, it also notarizes the app.
 
 A downloaded, unsigned copy is blocked by Gatekeeper the first time. Right-click it and choose Open, or run:
 
@@ -118,7 +118,7 @@ Media never leaves your Mac. Transcription, face tracking and background removal
 
 ## Licenses of bundled tools
 
-A packaged Director.app includes FFmpeg built with GPL components (including x264), so FFmpeg in a distributed build is under the GPL. If you share packaged builds, include FFmpeg's license and offer its source. whisper.cpp is MIT licensed.
+A packaged Director.app includes FFmpeg 8.0.1 built with `--enable-gpl`, because stabilize uses libvidstab and the speaker layout uses FFmpeg's cropdetect filter, both GPL-only. No x264, x265 or other GPL codec libraries are linked, but FFmpeg in a distributed build is still under the GPL v2 or later. If you share packaged builds, include the license texts (the app carries them in `Contents/Resources/licenses`) and offer the source. dav1d is BSD licensed and whisper.cpp is MIT licensed. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists every bundled component with its version, license and source.
 
 ## License
 

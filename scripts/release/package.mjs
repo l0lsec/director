@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// One command: bundle sidecars, build and stage the app, package Director.app with electron-builder.
+// One command: build and bundle the sidecars, build and stage the app, package Director.app with electron-builder.
+// The sidecar build (scripts/release/build-sidecars.mjs) is cached, so only the first run compiles FFmpeg and whisper.cpp.
 //
 // Signing: with a "Developer ID Application" certificate in the keychain (or DIRECTOR_SIGN_IDENTITY set to one),
 // the app is signed with the hardened runtime so it runs on other Macs. If a notarytool keychain profile named
@@ -25,10 +26,14 @@ function developerId() {
 const identity = developerId();
 const profile = process.env.DIRECTOR_NOTARY_PROFILE ?? 'director-notary';
 
-if (!process.argv.includes('--skip-sidecars')) step('node', ['scripts/release/bundle-sidecars.mjs']);
+if (!process.argv.includes('--skip-sidecars')) {
+  step('node', ['scripts/release/build-sidecars.mjs']);
+  step('node', ['scripts/release/bundle-sidecars.mjs']);
+}
 step('node', ['scripts/release/stage-app.mjs']);
 
-// Homebrew bottles target the macOS they were built on, so the app can only promise the newest minimum among them.
+// The app can only promise the newest minimum among its bundled binaries (26.0 when every sidecar comes from
+// build-sidecars.mjs; a binary copied from a Homebrew bottle would raise it to the macOS the bottle was built for).
 const sidecars = join(desktop, 'build', 'sidecars');
 const minos = (f) => /minos (\S+)/.exec(spawnSync('vtool', ['-show-build', f], { encoding: 'utf8' }).stdout ?? '')?.[1] ?? '0';
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
