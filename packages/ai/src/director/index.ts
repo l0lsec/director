@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  applyOps, clipEnd, defaultText, findClip, laneOfKind, mergeRanges, newClip, timelineDuration, uid,
+  applyOps, clipEnd, defaultText, findClip, laneOfKind, mergeRanges, motionSummary, newClip, timelineDuration, uid,
   type Op, type Project,
 } from '@director/engine';
 import { cutOps, timelineWords, type TimelineWord } from '@director/analysis';
@@ -49,7 +49,7 @@ export function timelineSummary(doc: Project): string {
     if (!lane.clips.length) continue;
     lines.push(`Lane ${lane.kind}${lane.muted ? ' (muted)' : ''}${lane.hidden ? ' (hidden)' : ''}: ${lane.clips.length} clip(s)`);
     for (const c of lane.clips.slice(0, 60)) {
-      const name = c.kind === 'text' || c.kind === 'caption' ? (c.text?.content ?? '').slice(0, 40) : c.name && !looksLikeFile(c.name) ? c.name.slice(0, 40) : '';
+      const name = c.kind === 'text' || c.kind === 'caption' ? (c.text?.content ?? '').slice(0, 40) : c.kind === 'motion' && c.motion ? `${c.motion.type}: ${motionSummary(c.motion)}`.slice(0, 60) : c.name && !looksLikeFile(c.name) ? c.name.slice(0, 40) : '';
       const fx = c.effects.filter((e) => e.enabled).map((e) => e.type);
       lines.push(`  - ${c.kind} ${f(c.start)}-${f(clipEnd(c))} s${name ? ` "${name.replace(/\s+/g, ' ')}"` : ''}${fx.length ? ` effects: ${fx.join(', ')}` : ''}`);
     }

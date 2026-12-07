@@ -8,6 +8,7 @@ export interface EditExtensions {
   effects?: (clip: Clip) => ReactNode;
   transitions?: (clip: Clip) => ReactNode;
   text?: (clip: Clip) => ReactNode;
+  motion?: (clip: Clip) => ReactNode;
   video?: (clip: Clip) => ReactNode;
 }
 const ext: EditExtensions = {};

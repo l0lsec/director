@@ -18,6 +18,7 @@ import './effects/EffectsPanel';
 import './audio/AudioPanel';
 import './advanced/VideoTools';
 import './text/TextPanel';
+import './motion/MotionPanel';
 import './director/DirectorPanel';
 import './shorts/ShortsPanel';
 import '../assistant/AssistantPanel';

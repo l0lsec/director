@@ -66,8 +66,9 @@ function ClipPanel({ doc, clip }: { doc: Project; clip: Clip }) {
   const ext = getEditExtensions();
   return (
     <>
-      <Section title={clip.text ? 'Text' : media ? media.name : clip.kind}>
+      <Section title={clip.text ? 'Text' : clip.motion ? 'Motion graphic' : media ? media.name : clip.kind}>
         {clip.text && <TextFields clip={clip} />}
+        {clip.motion && ext.motion?.(clip)}
         <label className="field check"><span className="field-name">Enabled</span><input type="checkbox" aria-label="Clip enabled" checked={clip.enabled} onChange={(e) => patchClip(clip.id, { enabled: e.target.checked }, 'Enable clip')} /></label>
       </Section>
       {visual && (

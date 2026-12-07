@@ -14,3 +14,4 @@ export * from './ops/templates';
 export * from './catalog';
 export * from './ops/speakers';
 export * from './files';
+export * from './motion';

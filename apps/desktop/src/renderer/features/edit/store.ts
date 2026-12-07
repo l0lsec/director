@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { LaneKind } from '@director/engine';
 
 export type Tool = 'select' | 'blade' | 'slip' | 'roll';
-export type Panel = 'media' | 'files' | 'transcript' | 'text' | 'audio' | 'effects' | 'captions' | 'director' | 'shorts' | 'assistant' | 'agent';
+export type Panel = 'media' | 'files' | 'transcript' | 'text' | 'audio' | 'effects' | 'captions' | 'motion' | 'director' | 'shorts' | 'assistant' | 'agent';
 
 interface EditState {
   t: number;

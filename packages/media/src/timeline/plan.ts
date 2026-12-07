@@ -10,7 +10,7 @@ export interface VisualPlan {
   /** Time relative to the clip start (microseconds). */
   tRel: number;
   duration: number;
-  kind: 'video' | 'image' | 'text' | 'shape';
+  kind: 'video' | 'image' | 'text' | 'shape' | 'motion';
   path?: string;
   /** Source time in seconds for video. */
   srcSec?: number;
@@ -43,8 +43,8 @@ export function planFrame(doc: Project, t: number): VisualPlan[] {
         const handleEnd = m.kind === 'image' ? Infinity : m.durationUs - 1;
         const src = prev.reverse ? Math.max(0, prev.in - (t - clipEnd(prev)) * rate) : Math.min(handleEnd, prev.out + (t - clipEnd(prev)) * rate);
         out.push({ clip: prev, lane, tRel: Math.min(rel, clipDuration(prev) - 1), duration: clipDuration(prev), kind: m.kind === 'image' ? 'image' : 'video', path: m.proxyPath ?? m.path, srcSec: src / 1e6, transition: { type: `out:${tr.type}`, progress: (t - inc.start) / tr.duration } });
-      } else if ((prev.kind === 'text' || prev.kind === 'caption') && prev.text) {
-        out.push({ clip: prev, lane, tRel: Math.min(rel, clipDuration(prev) - 1), duration: clipDuration(prev), kind: 'text', transition: { type: `out:${tr.type}`, progress: (t - inc.start) / tr.duration } });
+      } else if (((prev.kind === 'text' || prev.kind === 'caption') && prev.text) || (prev.kind === 'motion' && prev.motion)) {
+        out.push({ clip: prev, lane, tRel: Math.min(rel, clipDuration(prev) - 1), duration: clipDuration(prev), kind: prev.kind === 'motion' ? 'motion' : 'text', transition: { type: `out:${tr.type}`, progress: (t - inc.start) / tr.duration } });
       }
     }
     for (const clip of lane.clips) {
@@ -64,6 +64,8 @@ export function planFrame(doc: Project, t: number): VisualPlan[] {
         out.push({ clip, lane, tRel, duration: dur, kind: 'text', transition: tr });
       } else if (clip.kind === 'shape' && clip.shape) {
         out.push({ clip, lane, tRel, duration: dur, kind: 'shape', transition: tr });
+      } else if (clip.kind === 'motion' && clip.motion) {
+        out.push({ clip, lane, tRel, duration: dur, kind: 'motion', transition: tr });
       }
     }
   }

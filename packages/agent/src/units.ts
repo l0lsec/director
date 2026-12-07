@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  findClip, LANE_ORDER, snapToFrame, timelineDuration, clipEnd, clipDuration, EFFECT_DEFS,
+  findClip, LANE_ORDER, snapToFrame, timelineDuration, clipEnd, clipDuration, EFFECT_DEFS, motionSummary,
   type Animatable, type Clip, type Lane, type LaneKind, type Project,
 } from '@director/engine';
 import { AgentError } from './core';
@@ -88,6 +88,7 @@ export function clipSummary(doc: Project, c: Clip, lane: Lane) {
     start: sec(c.start), end: sec(clipEnd(c)), duration: sec(clipDuration(c)),
     ...(m ? { media: m.id } : {}),
     ...(c.text ? { text: c.text.content.slice(0, 200) } : {}),
+    ...(c.motion ? { motion: `${c.motion.type}: ${motionSummary(c.motion).slice(0, 200)}` } : {}),
     ...(c.effects.length ? { effects: c.effects.map((e) => e.type) } : {}),
     ...(c.transitionIn ? { transitionIn: c.transitionIn.type } : {}),
     ...(c.speed.kind === 'ramp' ? { speed: 'ramp' } : c.speed.rate !== 1 ? { speed: c.speed.rate } : {}),
@@ -117,6 +118,7 @@ export function clipDetail(doc: Project, c: Clip, lane: Lane) {
     ...(c.audio ? { audio: { volume: animView(c.audio.gainDb, c.start), pan: c.audio.pan, fadeIn: sec(c.audio.fadeIn), fadeOut: sec(c.audio.fadeOut), muted: c.audio.muted, duckUnderVoice: c.audio.duckable } } : {}),
     ...(c.text ? { textStyle: { ...c.text, words: undefined, content: c.text.content, animationDuration: c.text.animationDuration != null ? sec(c.text.animationDuration) : undefined } } : {}),
     ...(c.shape ? { shape: c.shape } : {}),
+    ...(c.motion ? { motionSpec: c.motion } : {}),
     ...(c.transitionIn ? { transitionIn: { type: c.transitionIn.type, duration: sec(c.transitionIn.duration) } } : {}),
     ...(c.color ? { color: c.color } : {}),
   };

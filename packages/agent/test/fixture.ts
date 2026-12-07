@@ -1,4 +1,4 @@
-import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
+import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, defaultMotion, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
 import { planShort, type AgentContext, type AgentHost, type Approval, type ApprovalRequest, type MadeShort } from '../src';
 
 const S = 1_000_000;
@@ -40,6 +40,7 @@ export function buildFixture(): Project {
   lane('graphics').clips.push(
     newClip({ id: 'clip_bar', kind: 'shape', start: 4 * S, in: 0, out: 2 * S, shape: { type: 'rect', color: '#000000', radius: 8 } }),
     newClip({ id: 'clip_face', kind: 'media', mediaId: 'media_1', start: 7 * S, in: 0, out: 2 * S }),
+    newClip({ id: 'clip_motion', kind: 'motion', start: 16 * S, in: 0, out: 3 * S, name: 'Stat', motion: defaultMotion('stat') }),
   );
   doc.markers = [{ id: 'mk_123', t: 5 * S, kind: 'note', label: 'Check this' }];
   // Two words a second, with a pause after each sentence.

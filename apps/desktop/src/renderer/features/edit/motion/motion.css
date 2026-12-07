@@ -1,0 +1,8 @@
+.motion-panel { padding: 10px; gap: 8px; flex: 1; }
+.motion-label { font-weight: 600; color: var(--text); font-size: 12px; }
+.motion-panel textarea { width: 100%; font-size: 13px; }
+.motion-types { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.motion-type { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; min-height: 44px; }
+.motion-type span { color: var(--text-dim); font-size: 12px; }
+.motion-items { align-items: flex-start; }
+.motion-items textarea { flex: 1; min-width: 0; font-size: 12px; }

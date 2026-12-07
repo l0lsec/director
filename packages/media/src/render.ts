@@ -44,6 +44,10 @@ export function renderFrame(comp: Compositor, doc: Project, t: number, resolve: 
       const cv = text.render(p.clip.id, p.clip.text!, p.tRel, p.duration, W, H, scale);
       src = { source: cv, width: W, height: H };
       premultiplied = true;
+    } else if (p.kind === 'motion') {
+      const cv = text.renderMotion(p.clip.id, p.clip.motion!, p.tRel, p.duration, W, H);
+      src = { source: cv, width: W, height: H };
+      premultiplied = true;
     } else if (p.kind === 'shape') {
       src = shapeSource(p.clip.shape!.type, p.clip.shape!.color, p.clip.shape!.radius);
     }
@@ -53,7 +57,7 @@ export function renderFrame(comp: Compositor, doc: Project, t: number, resolve: 
     if (tm.dip) bg = tm.dip;
     // Scale project-space transforms (pixels) to output pixels.
     const scaled = scale === 1 ? p.clip : { ...p.clip, transform: { ...p.clip.transform, x: { ...p.clip.transform.x, value: p.clip.transform.x.value * scale, keyframes: p.clip.transform.x.keyframes?.map((k) => ({ ...k, v: k.v * scale })) }, y: { ...p.clip.transform.y, value: p.clip.transform.y.value * scale, keyframes: p.clip.transform.y.keyframes?.map((k) => ({ ...k, v: k.v * scale })) } } };
-    const isText = p.kind === 'text';
+    const isText = p.kind === 'text' || p.kind === 'motion';
     const isShape = p.kind === 'shape';
     const place = placeLayer(isText || isShape ? { ...scaled, fit: 'stretch' } : scaled, p.tRel, isText ? W : src.width, isText ? H : src.height, isShape ? W : W, isShape ? H : H, { ...fx, shake: { x: fx.shake.x * scale, y: fx.shake.y * scale } }, tm);
     if (isShape) { place.w *= 0.25; place.h *= 0.25; }

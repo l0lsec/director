@@ -72,7 +72,31 @@ export const TextSchema = z.object({
   uppercase: z.boolean().optional(),
 });
 
-export const ClipKindSchema = z.enum(['media', 'text', 'caption', 'shape', 'adjustment', 'placeholder']);
+export const ClipKindSchema = z.enum(['media', 'text', 'caption', 'shape', 'adjustment', 'placeholder', 'motion']);
+
+/** Animated graphics drawn each frame: a count-up stat, a list, a kinetic title, a bar chart or a flow diagram. */
+export const MOTION_TYPES = ['stat', 'list', 'title', 'bars', 'flow'] as const;
+export const MotionSchema = z.object({
+  type: z.enum(MOTION_TYPES),
+  /** Heading (list, bars, flow) or the words themselves (title). */
+  title: z.string().max(200).optional(),
+  /** stat: the number it counts up to, with what goes before and after it ("$", "%", "K") and its decimals. */
+  value: z.number().min(-1e12).max(1e12).optional(),
+  prefix: z.string().max(12).optional(),
+  suffix: z.string().max(12).optional(),
+  decimals: z.number().int().min(0).max(3).optional(),
+  /** stat: the line under the number. */
+  label: z.string().max(200).optional(),
+  /** list items, bars (with values) or flow steps. */
+  items: z.array(z.object({ text: z.string().max(120), value: z.number().min(0).max(1e12).optional() })).max(8).optional(),
+  color: z.string().max(32),
+  accent: z.string().max(32),
+  /** card: a rounded dark card behind it; solid: an opaque full-frame background; none: just the graphics. */
+  panel: z.enum(['card', 'solid', 'none']),
+  font: z.string().max(120),
+  /** Size relative to the frame's default (1). */
+  scale: z.number().min(0.4).max(2.5),
+});
 
 export const TransitionSchema = z.object({ type: z.string().min(1).max(64), duration: Micros.positive() });
 
@@ -97,6 +121,7 @@ export const ClipSchema = z.object({
   audio: AudioSchema.optional(),
   text: TextSchema.optional(),
   shape: z.object({ type: z.enum(['rect', 'ellipse']), color: z.string(), radius: z.number().min(0) }).optional(),
+  motion: MotionSchema.optional(),
   transitionIn: TransitionSchema.optional(),
   linkGroup: Id.optional(),
   enabled: z.boolean(),
@@ -191,6 +216,8 @@ export type Effect = z.infer<typeof EffectSchema>;
 export type ClipAudio = z.infer<typeof AudioSchema>;
 export type Word = z.infer<typeof WordSchema>;
 export type TextSpec = z.infer<typeof TextSchema>;
+export type MotionSpec = z.infer<typeof MotionSchema>;
+export type MotionType = (typeof MOTION_TYPES)[number];
 export type ClipKind = z.infer<typeof ClipKindSchema>;
 export type Clip = z.infer<typeof ClipSchema>;
 export type LaneKind = z.infer<typeof LaneKindSchema>;

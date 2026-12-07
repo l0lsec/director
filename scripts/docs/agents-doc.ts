@@ -40,7 +40,7 @@ function toolSection(t: ToolDef): string {
 
 export function render(): string {
   const all = [...tools().values()];
-  const caps = capabilities() as Record<string, unknown> & { effects: Array<{ type: string; label: string; description: string; addable: boolean; params: Array<{ key: string; min: number; max: number; default: number | null; unit: string | null; description: string }> }>; transitions: Array<{ id: string; description: string }>; textAnimations: Array<{ id: string; description: string }>; captionStyles: Array<{ id: string; label: string }>; exportPresets: Array<{ id: string; label: string }>; speedRamps: Array<{ id: string; label: string }> };
+  const caps = capabilities() as Record<string, unknown> & { effects: Array<{ type: string; label: string; description: string; addable: boolean; params: Array<{ key: string; min: number; max: number; default: number | null; unit: string | null; description: string }> }>; transitions: Array<{ id: string; description: string }>; textAnimations: Array<{ id: string; description: string }>; captionStyles: Array<{ id: string; label: string }>; exportPresets: Array<{ id: string; label: string }>; speedRamps: Array<{ id: string; label: string }>; motionGraphics: Array<{ type: string; description: string }> };
   const groups = new Map<string, ToolDef[]>();
   for (const t of all) { const g = GROUP_LABELS[t.group]; (groups.get(g) ?? groups.set(g, []).get(g)!).push(t); }
   const uiOnly = Object.entries(COMMAND_COVERAGE).filter(([, c]) => 'uiOnly' in c) as Array<[string, { uiOnly: string }]>;
@@ -96,6 +96,8 @@ export function render(): string {
     ...caps.effects.filter((e) => e.addable).map((e) => `| \`${e.type}\` ${e.label} | ${cell(e.params.map((p) => `\`${p.key}\` ${p.min} to ${p.max}${p.unit ? ` ${p.unit}` : ''}${p.default != null ? `, default ${p.default}` : ''}`).join('; ') || 'see extras')} |`),
     '',
     `Transitions: ${caps.transitions.map((t) => `\`${t.id}\``).join(', ')}. Text animations: ${caps.textAnimations.map((t) => `\`${t.id}\``).join(', ')}. Caption styles: ${caps.captionStyles.map((c) => `\`${c.id}\``).join(', ')}. Speed ramps: ${caps.speedRamps.map((r) => `\`${r.id}\``).join(', ')}. Export presets: ${caps.exportPresets.map((p) => `\`${p.id}\``).join(', ')}.`,
+    '',
+    `Motion graphics (add_motion): ${caps.motionGraphics.map((g) => `\`${g.type}\` (${g.description.charAt(0).toLowerCase()}${g.description.slice(1)})`).join('; ')}.`,
     '',
     '## Tools',
     '',

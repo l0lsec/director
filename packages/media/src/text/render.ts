@@ -1,4 +1,6 @@
-import type { TextSpec } from '@director/engine';
+import type { MotionSpec, TextSpec } from '@director/engine';
+import { motionFrame } from '../motion/timing';
+import { drawMotion } from '../motion/draw';
 
 export interface TextAnim { alpha: number; scale: number; dx: number; dy: number; reveal: number }
 
@@ -48,7 +50,7 @@ function roundRect(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number,
 }
 
 /**
- * Renders a text or caption clip into a full-frame transparent canvas (premultiplied alpha).
+ * Renders text, caption and motion-graphic clips into full-frame transparent canvases (premultiplied alpha).
  * Captions with word timings highlight the word being spoken.
  */
 export class TextRenderer {
@@ -127,6 +129,14 @@ export class TextRenderer {
         wordCursor++;
       }
     });
+    return cv;
+  }
+
+  /** Renders a motion graphic clip into a full-frame transparent canvas at its current frame. */
+  renderMotion(key: string, spec: MotionSpec, tRelUs: number, durUs: number, W: number, H: number): OffscreenCanvas {
+    let cv = this.canvases.get(key);
+    if (!cv || cv.width !== W || cv.height !== H) { cv = new OffscreenCanvas(W, H); this.canvases.set(key, cv); }
+    drawMotion(cv.getContext('2d')!, spec, motionFrame(spec, tRelUs / 1e6, durUs / 1e6), W, H);
     return cv;
   }
 

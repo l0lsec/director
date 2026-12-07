@@ -11,3 +11,4 @@ export * from './export/exporter';
 export * from './audio/ducking';
 export * from './audio/denoise';
 export * from './thumbnail';
+export * from './motion';

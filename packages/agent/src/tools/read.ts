@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   BLEND_MODES, CANVAS_PRESETS, COMMON_FPS, EASES, EFFECT_DEFS, EXPORT_PRESETS, FIT_MODES, LANE_LABEL, RAMP_PRESETS, TEXT_ANIMATIONS, TRANSITIONS,
   clipEnd, timelineDuration, type Project,
+  motionSummary, MOTION_TYPES, MOTION_INFO,
 } from '@director/engine';
 import { CAPTION_STYLES, DEFAULT_FILLERS, editPacing, comparePacing, timelineWords, type Pacing } from '@director/analysis';
 import { compileDirector, timelineSummary, ACTION_TYPES, DIRECTOR_SYSTEM } from '@director/ai/director/index';
@@ -20,6 +21,7 @@ export function capabilities(topic?: string) {
     effects: Object.values(EFFECT_DEFS).map((d) => ({ type: d.type, label: d.label, description: d.description, addable: d.addable, params: d.params.map((p) => ({ key: p.key, min: p.min, max: p.max, default: p.def ?? null, unit: p.unit === 's' ? 'seconds from clip start' : p.unit || null, description: p.description })), ...(d.extras ? { extras: d.extras.map((x) => ({ key: x.key, kind: x.kind, values: x.values, default: x.def, description: x.description })) } : {}) })),
     transitions: TRANSITIONS,
     textAnimations: TEXT_ANIMATIONS,
+    motionGraphics: MOTION_TYPES.map((t) => ({ type: t, label: MOTION_INFO[t].label, description: MOTION_INFO[t].description, exampleText: MOTION_INFO[t].example })),
     captionStyles: CAPTION_STYLES.map((s) => ({ id: s.id, label: s.label, position: s.position, font: s.text.font, size: s.text.size, color: s.text.color, highlightColor: s.text.highlightColor, uppercase: !!s.text.uppercase })),
     speedRamps: Object.entries(RAMP_PRESETS).map(([id, r]) => ({ id, label: r.label, points: r.points })),
     layouts: LAYOUTS,
@@ -41,7 +43,7 @@ const WORKFLOW = [
   'Rough cut: auto_cut (pauses, fillers), cut_words (remove phrases by text), delete_range, or make_reel for the whole automatic pass.',
   'Shape: split, trim_clip, move_clip, roll_edit, slip_clip; set_speed; freeze_frame; detach_audio for J and L cuts.',
   'Polish: add_effect (color, zoom punch-ins, vignette, LUT), copy_effects, set_transition, set_layout, set_keyframes for motion.',
-  'Words on screen: add_text for titles, generate_captions then style_captions.',
+  'Words on screen: add_text for titles, generate_captions then style_captions, add_motion for animated stats, lists, titles, bar charts and flows.',
   'Sound: import_media music, add_clip to the music lane, set_audio (volume, fades, duckUnderVoice), detect_beats to cut on the beat.',
   'Check: render_contact_sheet, analyze_pacing (optionally against a swipe reference), then export_video and get_export_status.',
   'Every edit is one undo step. Use dryRun to preview, batch for several edits at once, expectRevision to avoid clobbering the person\'s own changes.',
@@ -118,7 +120,7 @@ export function readTools(getTools: () => Map<string, ToolDef>): ToolDef[] {
     }),
     defineRead({
       name: 'get_clip', title: 'Read one clip', group: 'read',
-      description: 'Every property of a clip: times and source range (seconds), media info, speed, transform with keyframes (timeline and clip seconds), effects with parameters, audio mix, text and style, transition.',
+      description: 'Every property of a clip: times and source range (seconds), media info, speed, transform with keyframes (timeline and clip seconds), effects with parameters, audio mix, text and style, the motion graphic (motionSpec), transition.',
       input: { clip: Ref },
       examples: [{ args: { clip: 'clip_abc' } }],
       run: (ctx, a) => { const doc = docOf(ctx); const { clip, lane } = clipRef(doc, a.clip); return { revision: ctx.revision(), clip: clipDetail(doc, clip, lane) }; },
@@ -193,7 +195,7 @@ export function readTools(getTools: () => Map<string, ToolDef>): ToolDef[] {
         const doc = docOf(ctx);
         return { summary: timelineSummary(doc), project: {
           name: doc.name, canvas: { width: doc.canvas.width, height: doc.canvas.height, fps: doc.canvas.fps }, durationSec: sec(timelineDuration(doc)),
-          lanes: doc.lanes.map((l) => ({ id: l.id, kind: l.kind, muted: l.muted, hidden: l.hidden, locked: l.locked, clips: l.clips.map((c) => ({ id: c.id, kind: c.kind, startSec: sec(c.start), durationSec: sec(clipEnd(c) - c.start), text: c.text?.content, effects: c.effects.map((e) => e.type) })) })),
+          lanes: doc.lanes.map((l) => ({ id: l.id, kind: l.kind, muted: l.muted, hidden: l.hidden, locked: l.locked, clips: l.clips.map((c) => ({ id: c.id, kind: c.kind, startSec: sec(c.start), durationSec: sec(clipEnd(c) - c.start), text: c.text?.content ?? (c.motion ? motionSummary(c.motion) : undefined), effects: c.effects.map((e) => e.type) })) })),
           markers: doc.markers.map((m) => ({ id: m.id, kind: m.kind, tSec: sec(m.t), label: m.label })), script: doc.scriptText ?? null,
         } };
       },

@@ -12,7 +12,7 @@ export interface PanelGroup { id: string; label: string; panels: Panel[] }
 export const PANEL_GROUPS: PanelGroup[] = [
   { id: 'media', label: 'Media', panels: ['media', 'files'] },
   { id: 'cut', label: 'Cut', panels: ['transcript', 'effects'] },
-  { id: 'style', label: 'Style', panels: ['text', 'captions', 'audio'] },
+  { id: 'style', label: 'Style', panels: ['text', 'motion', 'captions', 'audio'] },
   { id: 'ai', label: 'AI', panels: ['director', 'shorts', 'assistant', 'agent'] },
 ];
 /** The group a panel belongs to. */

@@ -41,6 +41,7 @@ export const COMMAND_COVERAGE: Record<string, Coverage> = {
   'edit.detach': { tool: 'detach_audio' },
   'edit.marker': { tool: 'add_marker' },
   'edit.text': { tool: 'add_text' },
+  'edit.motion': { tool: 'add_motion', note: 'pass text, or a type and its fields' },
   'edit.toolSelect': { uiOnly: 'Mouse pointer mode; agents act on clips by id' },
   'edit.toolBlade': { tool: 'split', note: 'the blade is a mouse mode for split' },
   'edit.toolSlip': { tool: 'slip_clip' },

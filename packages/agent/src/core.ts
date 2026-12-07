@@ -216,7 +216,7 @@ async function runEdit(tool: ToolDef, ctx: AgentContext, args: Record<string, un
 }
 
 /** Tools that place something new; if they cut into clips already there, say so (lanes hold one clip at a time). */
-const PLACING = new Set(['add_clip', 'add_text', 'add_shape', 'add_placeholder', 'duplicate_clip', 'freeze_frame']);
+const PLACING = new Set(['add_clip', 'add_text', 'add_motion', 'add_shape', 'add_placeholder', 'duplicate_clip', 'freeze_frame']);
 export function overlapWarning(name: string, changes: Record<string, unknown>): string | undefined {
   if (!PLACING.has(name)) return undefined;
   const hit = [...((changes.clipsChanged as string[] | undefined) ?? []), ...((changes.clipsRemoved as string[] | undefined) ?? [])];
