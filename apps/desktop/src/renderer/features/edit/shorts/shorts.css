@@ -1,0 +1,35 @@
+.shorts { padding: 10px; flex: 1; gap: 10px; }
+.shorts .field > label { width: 74px; }
+.shorts .field select { flex: 1; min-width: 0; }
+.shorts-note { background: var(--bg-2); border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--text-dim); }
+.shorts-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--bg-2); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; }
+.shorts-card.on { border-left-color: var(--accent); }
+.shorts-card-head { gap: 6px; }
+.shorts-keep { flex-shrink: 0; min-width: 44px; }
+.shorts-title { flex: 1; min-width: 0; font-weight: 600; }
+.shorts-meta { font-size: 12px; color: var(--text-dim); flex-wrap: wrap; gap: 6px; }
+.shorts-time { font-family: var(--mono); }
+.shorts button { white-space: nowrap; }
+.shorts-hook { margin: 0; font-size: 12px; color: var(--text); line-height: 1.4; }
+.shorts-words summary, .shorts-options summary, .shorts-dropped summary { cursor: pointer; color: var(--text-dim); font-size: 12px; min-height: 32px; display: flex; align-items: center; }
+.shorts-words p { margin: 4px 0 0; font-size: 12px; color: var(--text-dim); line-height: 1.5; user-select: text; }
+.shorts-options { display: flex; flex-direction: column; gap: 4px; }
+.shorts-dropped ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--text-dim); }
+.shorts-score { position: relative; }
+.shorts-why { margin-top: 6px; padding: 8px; background: var(--bg-1); border: 1px solid var(--line); border-radius: 6px; font: 12px var(--font); color: var(--text); }
+.shorts-meta .shorts-score { display: contents; }
+.shorts-meta .shorts-why { flex-basis: 100%; }
+.shorts-why table { width: 100%; border-collapse: collapse; }
+.shorts-why td { padding: 2px 0; vertical-align: top; }
+.shorts-why .pts { text-align: right; font-family: var(--mono); padding-left: 10px; white-space: nowrap; }
+.shorts-why .pos { color: var(--ok); }
+.shorts-why .neg { color: var(--danger-text); }
+.shorts-why .total td { border-top: 1px solid var(--line); padding-top: 4px; font-weight: 600; }
+.shorts-reason { margin: 0 0 6px; color: var(--text-dim); }
+.shorts progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.shorts-made { display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--bg-2); border-radius: 8px; }
+.shorts-made.trashed { opacity: 0.7; }
+.shorts-made-name { font-size: 13px; overflow-wrap: anywhere; }
+.shorts button.quiet { background: transparent; border-color: transparent; color: var(--text-dim); }
+.shorts button.quiet:hover { border-color: var(--line); color: var(--text); }
+.shorts button.linkish { background: transparent; border: none; color: var(--accent); padding: 0 2px; min-height: 32px; text-decoration: underline; }

@@ -2,7 +2,7 @@
 
 A desktop video studio for talking-head content on the Mac: write the script, read it off a teleprompter that sits under your webcam while you record, and let the app cut, caption, frame and export the video. Short-form reels and long-form YouTube episodes both work. Everything runs on your Mac; no subscription, no upload.
 
-Director is also built to be driven by AI. Chat with Claude in the app's Assistant panel, or plug in Claude Code, Claude Desktop or any MCP client: either way it can run every editing operation (98 tools), with your approval or on its own, and every change is one undo step.
+Director is also built to be driven by AI. Chat with Claude in the app's Assistant panel, or plug in Claude Code, Claude Desktop or any MCP client: either way it can run every editing operation (100 tools), with your approval or on its own, and every change is one undo step.
 
 ## What it does
 
@@ -14,6 +14,7 @@ Five workspaces, in the order you work:
 - **Edit**: a lane-based timeline (camera, screen, b-roll, titles, captions, voice, music, sound effects) with text-based editing on the transcript:
   - **Files**: open the folder you keep your footage, music, sound effects and images in, browse it with thumbnails, previews and search, and put files on the timeline with a double-click, Enter, a drag or a right-click. Files in category folders go to the matching lane (Music, SFX, B-roll, Screen recordings, A-roll), and new files show up as they land.
   - **Cutting**: AutoCut removes pauses, fillers and retakes; one-click Make Reel builds a first cut from a recording.
+  - **Shorts**: turn a long video (a podcast, talk or YouTube episode) into several shorts. Director finds the stretches that stand on their own (a hook in the first line, a complete ending, no mid-thought start), scored on your Mac or picked by Claude, with every score broken down into its reasons. Pick the ones you want and edit their titles, and each becomes its own vertical project with pauses and fillers cut, captions, the title over the first seconds and the speaker kept in frame by face tracking, ready to open or export. The long project does not change.
   - **Speaker layout**: for interviews and podcasts, including split-screen remote recordings. It cuts to whoever is talking from lip movement, shows both people during quick exchanges and reactions, and alternates framing in long answers.
   - **Look and sound**: captions with styles; titles, lower thirds and shapes; colour, LUTs, zoom, shake, blur, masks, chroma key and background removal; speed ramps; transitions; keyframes; music ducking under the voice; beat markers; voice clean-up.
 - **Export**: H.264 or HEVC presets for Reels, Shorts and YouTube, loudness-normalised to -14 LUFS, plus SRT/VTT subtitles, stills and a YouTube chapter list.

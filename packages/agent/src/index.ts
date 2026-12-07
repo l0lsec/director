@@ -8,11 +8,14 @@ import { audioTools, structureTools } from './tools/structure';
 import { transcriptTools } from './tools/transcript';
 import { readTools } from './tools/read';
 import { appTools } from './tools/app';
+import { shortsTools } from './tools/shorts';
 
 export * from './core';
-export type { AgentHost } from './services';
+export type { AgentHost, MakeShortsOptions, MadeShort } from './services';
 export { capabilities } from './tools/read';
 export { planMakeReel, type MakeReelReport } from './makereel';
+export { planShort, shortName, type ShortSpec, type ShortOptions, type ShortReport } from './shorts';
+export { momentView } from './tools/shorts';
 export { findPhrase } from './tools/transcript';
 
 let catalog: Map<string, ToolDef> | null = null;
@@ -23,7 +26,7 @@ export function tools(): Map<string, ToolDef> {
   const get = () => catalog!;
   const list: ToolDef[] = [
     ...readTools(get), ...timelineTools, ...clipTools, ...effectTools, ...textTools, ...audioTools,
-    ...structureTools, ...transcriptTools(get), ...appTools(),
+    ...structureTools, ...transcriptTools(get), ...shortsTools(), ...appTools(),
   ];
   catalog = new Map();
   for (const t of list) {

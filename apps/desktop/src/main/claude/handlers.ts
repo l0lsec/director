@@ -2,7 +2,7 @@ import { BrowserWindow } from 'electron';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import {
   ClaudeClient, ClaudeError, PrivacyError, ReplayTransport, sdkTransport, isModelId, DEFAULT_MODEL, MODELS,
-  labelStructure, draftScript, writeHooks, checkVoice, releaseCopy, runDirector,
+  labelStructure, draftScript, writeHooks, checkVoice, releaseCopy, runDirector, pickMoments,
   buildAssistantRequest, assertTextOnly, costOf, type AssistantMessage, type ToolSpec, type StepResult,
   type Transport, type CallRecord, type VoiceInput, type ClaudeResponse,
 } from '@director/ai';
@@ -153,6 +153,11 @@ export const claudeHandlers = {
   'claude:release': ({ brandId, voiceId, transcript }: { brandId: string; voiceId?: string | null; transcript: string }) => guard(async () => {
     const { copy, record } = await releaseCopy(claudeClient(brandId), { transcript, voice: voiceFor(brandId, voiceId) });
     return { copy, costUsd: record.costUsd };
+  }),
+  'claude:moments': ({ words, count, minSec, maxSec, goal, brandId }: { words: Array<{ text: string; start: number; end: number }>; count: number; minSec: number; maxSec: number; goal?: string; brandId?: string | null }) => guard(async () => {
+    if (maxSec < minSec) throw Object.assign(new Error('The longest length must be at least the shortest.'), { code: 'INVALID' });
+    const r = await pickMoments(claudeClient(brandId), { words, options: { count, minSec, maxSec }, goal });
+    return { moments: r.moments, dropped: r.dropped, costUsd: r.record.costUsd };
   }),
   'claude:director': ({ doc, goal, brandId, refId, targetSec }: { doc: unknown; goal: string; brandId?: string | null; refId?: string | null; targetSec?: number | null }) => guard(async () => {
     const project = ProjectSchema.parse(doc) as Project;

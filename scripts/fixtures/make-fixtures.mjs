@@ -229,6 +229,45 @@ const specs = {
       writeWav(out, x);
     },
   },
+  'longform.wav': {
+    truthFrom: 'longform',
+    make(out, gt) {
+      // A three-minute talk in five parts, for finding shorts: a rambling intro, a part with a question hook and a
+      // takeaway, one that starts mid-thought, one with a strong "here is" hook and a lesson, and one that trails off.
+      const body = [
+        'We tracked every purchase for three weeks and wrote the totals in a notebook.',
+        'The pattern showed up almost right away once the numbers were on paper.',
+        'Small daily spending added up to more than the rent by the end of the month.',
+        'Nothing about it felt expensive in the moment, which is exactly the trap.',
+        'Writing it down made every choice visible instead of automatic.',
+        'After that the plan for the next month almost wrote itself.',
+      ];
+      const parts = [
+        { strong: false, lines: ['So yeah, welcome back to the channel, today is going to be a long one.', ...body.slice(0, 5), 'Anyway, let us just get into it.'] },
+        { strong: true, lines: ['Why do most people never save any money at all?', ...body, "That's why a plan written on Sunday beats any budgeting app."] },
+        { strong: false, lines: ['And then the other part of it was that we kept changing the plan.', ...body.slice(1), 'It took a while to settle.'] },
+        { strong: true, lines: ["Here's the biggest mistake I made with my first three clients.", ...body, 'The lesson is simple, charge for the result, not the hours.'] },
+        { strong: false, lines: ['It was kind of the same as before, more or less, with the numbers.', ...body.slice(0, 5), 'But we kept going'] },
+      ];
+      const toks = [];
+      const marks = [];
+      parts.forEach((p, pi) => {
+        marks.push(toks.length);
+        p.lines.forEach((line, li) => { toks.push(...words(line.replace(/[.,?]/g, ''))); if (li < p.lines.length - 1) toks.push({ pause: 0.55 }); });
+        if (pi < parts.length - 1) toks.push({ pause: 1.5 });
+      });
+      const s = speech(toks);
+      writeWav(out, s.samples);
+      // Each part's first and last word, by counting words before each part's first token.
+      const wordIndexAt = (tokIndex) => toks.slice(0, tokIndex).filter((t) => typeof t === 'string').length;
+      const paragraphs = parts.map((p, pi) => {
+        const first = wordIndexAt(marks[pi]);
+        const last = (pi + 1 < parts.length ? wordIndexAt(marks[pi + 1]) : s.words.length) - 1;
+        return { strong: p.strong, first, last, start: s.words[first].start, end: s.words[last].end, firstLine: p.lines[0] };
+      });
+      gt.longform = { file: 'longform.wav', durationSec: +s.duration.toFixed(4), paragraphs, words: s.words };
+    },
+  },
   'cuts-720p.mp4': {
     truth: { width: 1280, height: 720, fps: [30, 1], cutsAtFrames: [45, 96, 120, 171, 240, 264], frames: 300 },
     make(out) {

@@ -19,6 +19,7 @@ import './audio/AudioPanel';
 import './advanced/VideoTools';
 import './text/TextPanel';
 import './director/DirectorPanel';
+import './shorts/ShortsPanel';
 import '../assistant/AssistantPanel';
 import '../agent/AgentPanel';
 import { makeReel } from './makereel/makeReel';

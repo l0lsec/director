@@ -18,6 +18,11 @@ export const PROMPTS: Array<{ name: string; title: string; description: string; 
     text: (a) => `Edit the open Director project into a short-form reel${a.goal ? ` that ${a.goal}` : ''}${a.length ? `, about ${a.length} seconds long` : ''}. Call get_started, get_timeline and get_transcript. Transcribe if needed. Make a rough cut (auto_cut, cut_words for flubs and repeats), hook in the first 2 seconds, punch-in zooms on key lines, captions in a bold style, music under the voice with ducking, and a clear call to action at the end. ${tail}`,
   },
   {
+    name: 'make_shorts', title: 'Cut this long video into shorts', description: 'Find the moments in a long recording that stand on their own and make each a vertical short',
+    arguments: [{ name: 'count', description: 'How many shorts' }, { name: 'length', description: 'Length range in seconds, e.g. 30 to 60' }, { name: 'topic', description: 'What the shorts should be about, if anything in particular' }],
+    text: (a) => `Cut the open Director project (a long recording) into ${a.count ?? 'about five'} vertical shorts${a.length ? ` of ${a.length} seconds` : ''}${a.topic ? ` about ${a.topic}` : ''}. Call get_started, transcribe if needed, then find_moments for candidates and read get_transcript around them: keep moments that make sense to someone who has not seen the rest, open with a hook and end on a payoff, and adjust start and end to whole sentences. Show me the list with times, titles and why, then make_shorts (dryRun first). The open project must not change. Tell me which shorts you made and where they are.`,
+  },
+  {
     name: 'tighten_pacing', title: 'Tighten the pacing', description: 'Remove dead air, fillers and repeats, and keep the energy up',
     arguments: [{ name: 'referenceId', description: 'Optional Swipe reference id to match' }],
     text: (a) => `Tighten the pacing of the open Director project. Measure it with analyze_pacing${a.referenceId ? ` against reference ${a.referenceId}` : ''}, then remove pauses and filler words (auto_cut with dryRun first), cut repeated or weak lines (cut_words), and add visual changes (zoom effects, b-roll placeholders) where a shot runs longer than about 3 seconds. Report the pacing before and after. ${tail}`,

@@ -1,4 +1,5 @@
 import type { MediaRef, Project, Template } from '@director/engine';
+import type { ShortReport, ShortSpec } from './shorts';
 
 export interface BrowsedFile { name: string; path: string; rel: string; type: 'dir' | 'video' | 'audio' | 'image'; size: number; mtimeMs: number }
 
@@ -26,6 +27,8 @@ export interface AgentHost {
   /** Close shots of whoever is talking, side by side for quick exchanges, laid over the clip on Speakers lanes. */
   speakerLayout(clipId: string, opts: SpeakerLayoutRequest): Promise<SpeakerReport & { shots: number; closeShots: number; sideBySide: number; clips: number; applied: boolean }>;
   removeBackground(clipId: string): Promise<boolean>;
+  /** Make each stretch of the open timeline into its own short project (the open project does not change). */
+  makeShorts?(shorts: ShortSpec[], opts: MakeShortsOptions): Promise<MadeShort[]>;
   stabilize(clipId: string, smoothing?: number): Promise<boolean>;
 
   renderFrame(tUs: number, width: number): Promise<{ png: Uint8Array; width: number; height: number }>;
@@ -71,3 +74,6 @@ export interface SpeakerReport {
 export interface SpeakerLayoutRequest {
   from?: number; to?: number; minShot?: number; maxShot?: number; punchIn?: number; splitOnExchange?: boolean; reactionEvery?: number; names?: string[]; dryRun?: boolean;
 }
+
+export interface MakeShortsOptions { captionStyle?: string; hookTitle?: boolean; reframe?: boolean; exportPreset?: string }
+export interface MadeShort { dir: string; report: ShortReport; exportJobId?: string; exportPath?: string }

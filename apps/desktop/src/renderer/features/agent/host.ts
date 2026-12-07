@@ -12,6 +12,8 @@ import { ensureTranscripts } from '../edit/transcript/transcripts';
 import { processClipAudio, addBeatMarkers } from '../edit/audio/audioTools';
 import { autoReframe, removeBackground, stabilize } from '../edit/advanced/VideoTools';
 import { enqueueExport, cancelExport, useExports } from '../export/queue';
+import { exportPath, exportFileStem as safeName } from '../export/paths';
+import { makeShorts } from '../edit/shorts/shorts';
 import { sendToEditor, type TakeEntry } from '../record/controller';
 import { useAgent, logActivity, updateActivity, agentMode, type PendingApproval } from './store';
 
@@ -108,18 +110,6 @@ async function contactSheet(times: number[], width: number, columns: number) {
   return { png: new Uint8Array(await out.arrayBuffer()), width: sheet.width, height: sheet.height };
 }
 
-async function exportPath(fileName: string): Promise<string> {
-  const dir = (await invoke('export:defaultDir', {})).replace(/\/+$/, '');
-  if (/[/\\]/.test(fileName) || fileName.includes('..') || fileName.startsWith('.')) throw new Error('File names cannot contain folders.');
-  const dot = fileName.lastIndexOf('.');
-  const stem = fileName.slice(0, dot), ext = fileName.slice(dot);
-  let path = `${dir}/${fileName}`;
-  for (let n = 2; await invoke('file:exists', { path }); n++) path = `${dir}/${stem} (${n})${ext}`;
-  if (!path.startsWith(`${dir}/`)) throw new Error('Exports stay in the export folder.');
-  return path;
-}
-
-const safeName = (s: string) => s.replace(/[^\w .()-]+/g, '_').replace(/^\.+/, '').slice(0, 120) || 'Director export';
 
 function makeHost(client: string): AgentHost {
   return {
@@ -163,6 +153,7 @@ function makeHost(client: string): AgentHost {
     speakerLayout: async (id, o) => { const { speakerLayout } = await import('../edit/advanced/speakers'); return tagged(client, () => speakerLayout(id, o)); },
     removeBackground: (id) => tagged(client, () => removeBackground(findClip(doc()!, id)!.clip)),
     stabilize: (id, s) => tagged(client, () => stabilize(findClip(doc()!, id)!.clip, s)),
+    makeShorts: (specs, o) => makeShorts(specs, o),
     renderFrame: renderPng,
     contactSheet,
     exportVideo: async (o) => {

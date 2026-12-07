@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { Panel } from './store';
 
-/** Side panels contributed by later features (transcript, text, audio, effects, captions, director). */
+/** Side panels contributed by later features (transcript, text, audio, effects, captions, director, shorts). */
 export interface EditPanel { id: Panel; label: string; component: ComponentType; order: number }
 const panels: EditPanel[] = [];
 export function registerEditPanel(p: EditPanel): void { const i = panels.findIndex((x) => x.id === p.id); if (i >= 0) panels[i] = p; else panels.push(p); panels.sort((a, b) => a.order - b.order); }
@@ -13,7 +13,7 @@ export const PANEL_GROUPS: PanelGroup[] = [
   { id: 'media', label: 'Media', panels: ['media', 'files'] },
   { id: 'cut', label: 'Cut', panels: ['transcript', 'effects'] },
   { id: 'style', label: 'Style', panels: ['text', 'captions', 'audio'] },
-  { id: 'ai', label: 'AI', panels: ['director', 'assistant', 'agent'] },
+  { id: 'ai', label: 'AI', panels: ['director', 'shorts', 'assistant', 'agent'] },
 ];
 /** The group a panel belongs to. */
 export function groupOf(panel: Panel): PanelGroup {

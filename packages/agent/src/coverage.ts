@@ -72,6 +72,7 @@ export const COMMAND_COVERAGE: Record<string, Coverage> = {
   'edit.reverse': { tool: 'set_clip', note: 'reverse:true' },
   'edit.speakerLayout': { tool: 'speaker_layout' },
   'edit.makeReel': { tool: 'make_reel' },
+  'edit.shorts': { tool: 'make_shorts', note: 'find_moments suggests the stretches; make_shorts makes them' },
   'project.new': { tool: 'create_project' },
   'project.open': { tool: 'open_project' },
   'record.start': { uiOnly: 'Recording needs the person in front of the camera; agents edit takes once they are recorded' },

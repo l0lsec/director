@@ -1,5 +1,5 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync, writeSync, readdirSync, statSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, resolve, sep } from 'node:path';
 import { applyOps, migrateProject, parseOps, validateProject, type Op, type Project } from '@director/engine';
 
 /**
@@ -149,4 +149,38 @@ export function listProjects(parent: string): Array<{ dir: string; name: string;
     } catch { /* skip unreadable */ }
   }
   return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** A folder-safe version of a project name. */
+export function safeName(name: string): string {
+  return name.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled';
+}
+
+/** `<parent>/<name>.director`, or `<name> 2.director` and so on when that folder exists. */
+export function uniqueBundleDir(parent: string, name: string): string {
+  let dir = join(parent, `${safeName(name)}.director`);
+  for (let i = 2; existsSync(dir); i++) dir = join(parent, `${safeName(name)} ${i}.director`);
+  return dir;
+}
+
+/** Save a whole project document (for example a short made from a longer project) as a new bundle. */
+export function writeProjectAs(parent: string, raw: unknown): { dir: string; name: string; id: string } {
+  const problems = validateProject(raw);
+  if (problems.length) throw Object.assign(new Error(`The project could not be saved: ${problems.slice(0, 3).join('; ')}`), { code: 'INVALID' });
+  const doc = raw as Project;
+  mkdirSync(parent, { recursive: true });
+  const dir = uniqueBundleDir(parent, doc.name);
+  createProjectBundle(dir, doc);
+  return { dir, name: doc.name, id: doc.id };
+}
+
+/**
+ * Throws unless `dir` is a project bundle directly inside `root` that is not open, the only kind of folder
+ * Director moves to the Trash.
+ */
+export function assertTrashable(root: string, dir: string, openDirs: string[]): void {
+  const d = resolve(dir), r = resolve(root);
+  if (!d.startsWith(r + sep) || resolve(d, '..') !== r) throw Object.assign(new Error('Only projects in the Director Projects folder can be moved to the Trash here.'), { code: 'OUTSIDE_ROOTS' });
+  if (!isProjectDir(d)) throw Object.assign(new Error('That folder is not a Director project.'), { code: 'NOT_A_PROJECT' });
+  if (openDirs.some((o) => resolve(o) === d)) throw Object.assign(new Error('That project is open. Open another project first, then try again.'), { code: 'IN_USE' });
 }

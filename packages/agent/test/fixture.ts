@@ -1,5 +1,5 @@
 import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
-import type { AgentContext, AgentHost, Approval, ApprovalRequest } from '../src';
+import { planShort, type AgentContext, type AgentHost, type Approval, type ApprovalRequest, type MadeShort } from '../src';
 
 const S = 1_000_000;
 const media = (id: string, name: string, kind: MediaRef['kind'], dur: number, extra: Partial<MediaRef> = {}): MediaRef => ({
@@ -59,7 +59,7 @@ export function fixtureTemplates(doc: Project): Template[] {
   return [{ ...t, id: 'tpl_lower' }];
 }
 
-export interface TestCtx extends AgentContext { history: History; approvals: ApprovalRequest[]; decide: (r: ApprovalRequest) => Approval; agentEntries: number }
+export interface TestCtx extends AgentContext { history: History; approvals: ApprovalRequest[]; decide: (r: ApprovalRequest) => Approval; agentEntries: number; made: Array<{ dir: string; doc: Project; opts: unknown }> }
 
 /** A context with a real undo history and an in-memory host, for unit tests. */
 export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: ApprovalRequest) => Approval } = {}): TestCtx {
@@ -70,6 +70,7 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
   let templates = fixtureTemplates(doc);
   const exports: ReturnType<AgentHost['exportJobs']> = [];
   const files = new Map<string, string | Uint8Array>();
+  const made: Array<{ dir: string; doc: Project; opts: unknown }> = [];
   const host: Partial<AgentHost> = {
     info: () => ({ app: 'Director', version: 'test', mode: 'auto', projectDir: '/fixtures/project', workspace: 'edit' }),
     state: () => ({ playhead, playing: false, selection, inPoint: null, outPoint: null, workspace: 'edit' }),
@@ -131,12 +132,24 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
     speakerLayout: async (_id, o) => ({ people: 2, panels: [{ x: 0, y: 0.25, w: 0.5, h: 0.5 }, { x: 0.5, y: 0.25, w: 0.5, h: 0.5 }], talkSeconds: [4, 9], confidence: 0.9, turns: 3, sampleTurns: [], shots: 5, closeShots: 4, sideBySide: 1, clips: 6, applied: !o.dryRun }),
     removeBackground: async () => true,
     stabilize: async () => true,
+    makeShorts: async (specs, o) => {
+      const out: MadeShort[] = [];
+      for (const [i, s] of specs.entries()) {
+        const { doc, report } = planShort(history.doc, s, { index: i + 1, captionStyle: o.captionStyle, hookTitle: o.hookTitle });
+        const dir = `/fixtures/projects/${doc.name.replace(/[/:]/g, '-')}.director`;
+        made.push({ dir, doc, opts: o });
+        const exp = o.exportPreset ? await host.exportVideo!({ preset: o.exportPreset, fileName: `${doc.name.replace(/[/:]/g, '-')}.mp4`, loudness: true }) : null;
+        out.push({ dir, report, ...(exp ? { exportJobId: exp.jobId, exportPath: exp.path } : {}) });
+      }
+      return out;
+    },
   };
   const ctx: TestCtx = {
     client: 'Test agent',
     history,
     approvals: [],
     agentEntries: 0,
+    made,
     decide: opts.approve ?? (() => ({ ok: true })),
     getDoc: () => history.doc,
     revision: () => rev,

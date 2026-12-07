@@ -30,7 +30,9 @@ export function planMakeReel(start: Project, captionStyle = DEFAULT_CAPTIONS.sty
   tx(cutOps(doc, auto));
   // Cues -> punch-in zooms on the camera clip, b-roll placeholders on the B-roll lane.
   const words = timelineWords(doc);
-  const findWord = (a: { mediaId: string; srcStart: number }) => words.find((w) => w.mediaId === a.mediaId && Math.abs(w.srcStart - a.srcStart) < 5_000);
+  // The cue's word, or (when AutoCut removed it, e.g. a filler) the next word that is still there.
+  const findWord = (a: { mediaId: string; srcStart: number }) => words.find((w) => w.mediaId === a.mediaId && Math.abs(w.srcStart - a.srcStart) < 5_000)
+    ?? words.find((w) => w.mediaId === a.mediaId && w.srcStart >= a.srcStart);
   const cam = laneOfKind(doc, 'camera');
   const broll = laneOfKind(doc, 'broll');
   for (const c of cueAnchors) {

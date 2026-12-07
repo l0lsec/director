@@ -10,3 +10,4 @@ export * from './captions';
 export * from './shots';
 export * from './pacing';
 export * from './speakers';
+export * from './moments';

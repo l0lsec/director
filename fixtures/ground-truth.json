@@ -11,6 +11,7 @@
     "noisy-speech.wav": "6018f3b78ebc7b098d5bccd52d60a8b0d18957d29a355bf57ddc67e2a6fc12a0",
     "follow-hold.wav": "2bdd2fd472ac459a03b896068db88bd0806121abecf8cceafec4701b6bc1d991",
     "click-120bpm.wav": "b211c338439888913a91dc659210e7014fad353fcbeaacb6f5eb4d58adeed457",
+    "longform.wav": "8506174bd207f806c3a2d3df373fca79764c5ece789388af8e185acf0037a57b",
     "cuts-720p.mp4": "cda8db4d57e0b0fdaa87be6c8a4c9fd695ea6191d4e6f1712d502e678088224a",
     "reference-reel.mp4": "74fc176a514344c1b0bf3caba87f4c84dd9b94ad237c0b8992053a728af82aea",
     "clean-speech.wav": "4ac9dfdfb85ad681d78e61aab1a76da5f7b9f1d56480a750aefd50819567d9a3"
@@ -970,6 +971,2314 @@
       "Write this for a busy owner who reads on their phone",
       "Critique your answer like a tough editor",
       "Save this before your next prompt"
+    ]
+  },
+  "longform": {
+    "file": "longform.wav",
+    "durationSec": 232.2705,
+    "paragraphs": [
+      {
+        "strong": false,
+        "first": 0,
+        "last": 87,
+        "start": 0.5,
+        "end": 43.7238,
+        "firstLine": "So yeah, welcome back to the channel, today is going to be a long one."
+      },
+      {
+        "strong": true,
+        "first": 88,
+        "last": 185,
+        "start": 45.3138,
+        "end": 94.3273,
+        "firstLine": "Why do most people never save any money at all?"
+      },
+      {
+        "strong": false,
+        "first": 186,
+        "last": 268,
+        "start": 95.9173,
+        "end": 136.725,
+        "firstLine": "And then the other part of it was that we kept changing the plan."
+      },
+      {
+        "strong": true,
+        "first": 269,
+        "last": 367,
+        "start": 138.315,
+        "end": 188.7551,
+        "firstLine": "Here's the biggest mistake I made with my first three clients."
+      },
+      {
+        "strong": false,
+        "first": 368,
+        "last": 451,
+        "start": 190.3451,
+        "end": 231.6805,
+        "firstLine": "It was kind of the same as before, more or less, with the numbers."
+      }
+    ],
+    "words": [
+      {
+        "text": "So",
+        "start": 0.5,
+        "end": 0.9123
+      },
+      {
+        "text": "yeah",
+        "start": 1.0023,
+        "end": 1.3934
+      },
+      {
+        "text": "welcome",
+        "start": 1.4834,
+        "end": 1.9572
+      },
+      {
+        "text": "back",
+        "start": 2.0472,
+        "end": 2.3606
+      },
+      {
+        "text": "to",
+        "start": 2.4506,
+        "end": 2.7598
+      },
+      {
+        "text": "the",
+        "start": 2.8498,
+        "end": 3.1774
+      },
+      {
+        "text": "channel",
+        "start": 3.2674,
+        "end": 3.6632
+      },
+      {
+        "text": "today",
+        "start": 3.7532,
+        "end": 4.1936
+      },
+      {
+        "text": "is",
+        "start": 4.2836,
+        "end": 4.5858
+      },
+      {
+        "text": "going",
+        "start": 4.6758,
+        "end": 5.0511
+      },
+      {
+        "text": "to",
+        "start": 5.1411,
+        "end": 5.4504
+      },
+      {
+        "text": "be",
+        "start": 5.5404,
+        "end": 5.7897
+      },
+      {
+        "text": "a",
+        "start": 5.8797,
+        "end": 6.1653
+      },
+      {
+        "text": "long",
+        "start": 6.2553,
+        "end": 6.5954
+      },
+      {
+        "text": "one",
+        "start": 6.6854,
+        "end": 7.0419
+      },
+      {
+        "text": "We",
+        "start": 7.6819,
+        "end": 7.9863
+      },
+      {
+        "text": "tracked",
+        "start": 8.0763,
+        "end": 8.5213
+      },
+      {
+        "text": "every",
+        "start": 8.6113,
+        "end": 8.978
+      },
+      {
+        "text": "purchase",
+        "start": 9.068,
+        "end": 9.5736
+      },
+      {
+        "text": "for",
+        "start": 9.6636,
+        "end": 9.9992
+      },
+      {
+        "text": "three",
+        "start": 10.0892,
+        "end": 10.4412
+      },
+      {
+        "text": "weeks",
+        "start": 10.5312,
+        "end": 11.0156
+      },
+      {
+        "text": "and",
+        "start": 11.1056,
+        "end": 11.4221
+      },
+      {
+        "text": "wrote",
+        "start": 11.5121,
+        "end": 11.8392
+      },
+      {
+        "text": "the",
+        "start": 11.9292,
+        "end": 12.2569
+      },
+      {
+        "text": "totals",
+        "start": 12.3469,
+        "end": 12.8469
+      },
+      {
+        "text": "in",
+        "start": 12.9369,
+        "end": 13.218
+      },
+      {
+        "text": "a",
+        "start": 13.308,
+        "end": 13.5935
+      },
+      {
+        "text": "notebook",
+        "start": 13.6835,
+        "end": 14.1968
+      },
+      {
+        "text": "The",
+        "start": 14.8368,
+        "end": 15.1644
+      },
+      {
+        "text": "pattern",
+        "start": 15.2544,
+        "end": 15.6921
+      },
+      {
+        "text": "showed",
+        "start": 15.7821,
+        "end": 16.1606
+      },
+      {
+        "text": "up",
+        "start": 16.2506,
+        "end": 16.437
+      },
+      {
+        "text": "almost",
+        "start": 16.527,
+        "end": 17.0886
+      },
+      {
+        "text": "right",
+        "start": 17.1786,
+        "end": 17.5066
+      },
+      {
+        "text": "away",
+        "start": 17.5966,
+        "end": 18.0256
+      },
+      {
+        "text": "once",
+        "start": 18.1156,
+        "end": 18.553
+      },
+      {
+        "text": "the",
+        "start": 18.643,
+        "end": 18.9706
+      },
+      {
+        "text": "numbers",
+        "start": 19.0606,
+        "end": 19.5546
+      },
+      {
+        "text": "were",
+        "start": 19.6446,
+        "end": 19.9539
+      },
+      {
+        "text": "on",
+        "start": 20.0439,
+        "end": 20.3619
+      },
+      {
+        "text": "paper",
+        "start": 20.4519,
+        "end": 20.855
+      },
+      {
+        "text": "Small",
+        "start": 21.495,
+        "end": 21.9173
+      },
+      {
+        "text": "daily",
+        "start": 22.0073,
+        "end": 22.3277
+      },
+      {
+        "text": "spending",
+        "start": 22.4177,
+        "end": 22.9251
+      },
+      {
+        "text": "added",
+        "start": 23.0151,
+        "end": 23.3412
+      },
+      {
+        "text": "up",
+        "start": 23.4312,
+        "end": 23.6175
+      },
+      {
+        "text": "to",
+        "start": 23.7075,
+        "end": 24.0168
+      },
+      {
+        "text": "more",
+        "start": 24.1068,
+        "end": 24.439
+      },
+      {
+        "text": "than",
+        "start": 24.529,
+        "end": 24.8685
+      },
+      {
+        "text": "the",
+        "start": 24.9585,
+        "end": 25.2861
+      },
+      {
+        "text": "rent",
+        "start": 25.3761,
+        "end": 25.6824
+      },
+      {
+        "text": "by",
+        "start": 25.7724,
+        "end": 26.1002
+      },
+      {
+        "text": "the",
+        "start": 26.1902,
+        "end": 26.5179
+      },
+      {
+        "text": "end",
+        "start": 26.6079,
+        "end": 26.8852
+      },
+      {
+        "text": "of",
+        "start": 26.9752,
+        "end": 27.1676
+      },
+      {
+        "text": "the",
+        "start": 27.2576,
+        "end": 27.5852
+      },
+      {
+        "text": "month",
+        "start": 27.6752,
+        "end": 28.0929
+      },
+      {
+        "text": "Nothing",
+        "start": 28.7329,
+        "end": 29.1733
+      },
+      {
+        "text": "about",
+        "start": 29.2633,
+        "end": 29.668
+      },
+      {
+        "text": "it",
+        "start": 29.758,
+        "end": 29.9457
+      },
+      {
+        "text": "felt",
+        "start": 30.0357,
+        "end": 30.4315
+      },
+      {
+        "text": "expensive",
+        "start": 30.5215,
+        "end": 31.1533
+      },
+      {
+        "text": "in",
+        "start": 31.2433,
+        "end": 31.5244
+      },
+      {
+        "text": "the",
+        "start": 31.6144,
+        "end": 31.942
+      },
+      {
+        "text": "moment",
+        "start": 32.032,
+        "end": 32.4307
+      },
+      {
+        "text": "which",
+        "start": 32.5207,
+        "end": 32.8849
+      },
+      {
+        "text": "is",
+        "start": 32.9749,
+        "end": 33.2771
+      },
+      {
+        "text": "exactly",
+        "start": 33.3671,
+        "end": 34.0063
+      },
+      {
+        "text": "the",
+        "start": 34.0963,
+        "end": 34.4239
+      },
+      {
+        "text": "trap",
+        "start": 34.5139,
+        "end": 34.8494
+      },
+      {
+        "text": "Writing",
+        "start": 35.4894,
+        "end": 35.9104
+      },
+      {
+        "text": "it",
+        "start": 36.0004,
+        "end": 36.1882
+      },
+      {
+        "text": "down",
+        "start": 36.2782,
+        "end": 36.6041
+      },
+      {
+        "text": "made",
+        "start": 36.6941,
+        "end": 37.0297
+      },
+      {
+        "text": "every",
+        "start": 37.1197,
+        "end": 37.4863
+      },
+      {
+        "text": "choice",
+        "start": 37.5763,
+        "end": 37.9968
+      },
+      {
+        "text": "visible",
+        "start": 38.0868,
+        "end": 38.5574
+      },
+      {
+        "text": "instead",
+        "start": 38.6474,
+        "end": 39.1464
+      },
+      {
+        "text": "of",
+        "start": 39.2364,
+        "end": 39.4288
+      },
+      {
+        "text": "automatic",
+        "start": 39.5188,
+        "end": 40.1138
+      },
+      {
+        "text": "Anyway",
+        "start": 40.7538,
+        "end": 41.257
+      },
+      {
+        "text": "let",
+        "start": 41.347,
+        "end": 41.6728
+      },
+      {
+        "text": "us",
+        "start": 41.7628,
+        "end": 42.0577
+      },
+      {
+        "text": "just",
+        "start": 42.1477,
+        "end": 42.5833
+      },
+      {
+        "text": "get",
+        "start": 42.6733,
+        "end": 42.9559
+      },
+      {
+        "text": "into",
+        "start": 43.0459,
+        "end": 43.446
+      },
+      {
+        "text": "it",
+        "start": 43.536,
+        "end": 43.7238
+      },
+      {
+        "text": "Why",
+        "start": 45.3138,
+        "end": 45.7023
+      },
+      {
+        "text": "do",
+        "start": 45.7923,
+        "end": 46.0881
+      },
+      {
+        "text": "most",
+        "start": 46.1781,
+        "end": 46.609
+      },
+      {
+        "text": "people",
+        "start": 46.699,
+        "end": 47.0965
+      },
+      {
+        "text": "never",
+        "start": 47.1865,
+        "end": 47.5248
+      },
+      {
+        "text": "save",
+        "start": 47.6148,
+        "end": 47.9707
+      },
+      {
+        "text": "any",
+        "start": 48.0607,
+        "end": 48.3639
+      },
+      {
+        "text": "money",
+        "start": 48.4539,
+        "end": 48.7986
+      },
+      {
+        "text": "at",
+        "start": 48.8886,
+        "end": 49.1819
+      },
+      {
+        "text": "all",
+        "start": 49.2719,
+        "end": 49.6296
+      },
+      {
+        "text": "We",
+        "start": 50.2696,
+        "end": 50.574
+      },
+      {
+        "text": "tracked",
+        "start": 50.664,
+        "end": 51.109
+      },
+      {
+        "text": "every",
+        "start": 51.199,
+        "end": 51.5656
+      },
+      {
+        "text": "purchase",
+        "start": 51.6556,
+        "end": 52.1612
+      },
+      {
+        "text": "for",
+        "start": 52.2512,
+        "end": 52.5869
+      },
+      {
+        "text": "three",
+        "start": 52.6769,
+        "end": 53.0288
+      },
+      {
+        "text": "weeks",
+        "start": 53.1188,
+        "end": 53.6033
+      },
+      {
+        "text": "and",
+        "start": 53.6933,
+        "end": 54.0097
+      },
+      {
+        "text": "wrote",
+        "start": 54.0997,
+        "end": 54.4269
+      },
+      {
+        "text": "the",
+        "start": 54.5169,
+        "end": 54.8445
+      },
+      {
+        "text": "totals",
+        "start": 54.9345,
+        "end": 55.4346
+      },
+      {
+        "text": "in",
+        "start": 55.5246,
+        "end": 55.8056
+      },
+      {
+        "text": "a",
+        "start": 55.8956,
+        "end": 56.1812
+      },
+      {
+        "text": "notebook",
+        "start": 56.2712,
+        "end": 56.7844
+      },
+      {
+        "text": "The",
+        "start": 57.4244,
+        "end": 57.752
+      },
+      {
+        "text": "pattern",
+        "start": 57.842,
+        "end": 58.2798
+      },
+      {
+        "text": "showed",
+        "start": 58.3698,
+        "end": 58.7482
+      },
+      {
+        "text": "up",
+        "start": 58.8383,
+        "end": 59.0246
+      },
+      {
+        "text": "almost",
+        "start": 59.1146,
+        "end": 59.6763
+      },
+      {
+        "text": "right",
+        "start": 59.7663,
+        "end": 60.0943
+      },
+      {
+        "text": "away",
+        "start": 60.1842,
+        "end": 60.6132
+      },
+      {
+        "text": "once",
+        "start": 60.7032,
+        "end": 61.1406
+      },
+      {
+        "text": "the",
+        "start": 61.2306,
+        "end": 61.5582
+      },
+      {
+        "text": "numbers",
+        "start": 61.6482,
+        "end": 62.1423
+      },
+      {
+        "text": "were",
+        "start": 62.2323,
+        "end": 62.5415
+      },
+      {
+        "text": "on",
+        "start": 62.6315,
+        "end": 62.9495
+      },
+      {
+        "text": "paper",
+        "start": 63.0395,
+        "end": 63.4427
+      },
+      {
+        "text": "Small",
+        "start": 64.0827,
+        "end": 64.5049
+      },
+      {
+        "text": "daily",
+        "start": 64.5949,
+        "end": 64.9154
+      },
+      {
+        "text": "spending",
+        "start": 65.0054,
+        "end": 65.5128
+      },
+      {
+        "text": "added",
+        "start": 65.6028,
+        "end": 65.9288
+      },
+      {
+        "text": "up",
+        "start": 66.0188,
+        "end": 66.2052
+      },
+      {
+        "text": "to",
+        "start": 66.2952,
+        "end": 66.6044
+      },
+      {
+        "text": "more",
+        "start": 66.6944,
+        "end": 67.0266
+      },
+      {
+        "text": "than",
+        "start": 67.1166,
+        "end": 67.4561
+      },
+      {
+        "text": "the",
+        "start": 67.5461,
+        "end": 67.8738
+      },
+      {
+        "text": "rent",
+        "start": 67.9638,
+        "end": 68.27
+      },
+      {
+        "text": "by",
+        "start": 68.36,
+        "end": 68.6879
+      },
+      {
+        "text": "the",
+        "start": 68.7779,
+        "end": 69.1055
+      },
+      {
+        "text": "end",
+        "start": 69.1955,
+        "end": 69.4728
+      },
+      {
+        "text": "of",
+        "start": 69.5628,
+        "end": 69.7552
+      },
+      {
+        "text": "the",
+        "start": 69.8452,
+        "end": 70.1728
+      },
+      {
+        "text": "month",
+        "start": 70.2628,
+        "end": 70.6805
+      },
+      {
+        "text": "Nothing",
+        "start": 71.3205,
+        "end": 71.7609
+      },
+      {
+        "text": "about",
+        "start": 71.8509,
+        "end": 72.2556
+      },
+      {
+        "text": "it",
+        "start": 72.3456,
+        "end": 72.5334
+      },
+      {
+        "text": "felt",
+        "start": 72.6234,
+        "end": 73.0191
+      },
+      {
+        "text": "expensive",
+        "start": 73.1091,
+        "end": 73.741
+      },
+      {
+        "text": "in",
+        "start": 73.831,
+        "end": 74.112
+      },
+      {
+        "text": "the",
+        "start": 74.202,
+        "end": 74.5296
+      },
+      {
+        "text": "moment",
+        "start": 74.6196,
+        "end": 75.0183
+      },
+      {
+        "text": "which",
+        "start": 75.1083,
+        "end": 75.4726
+      },
+      {
+        "text": "is",
+        "start": 75.5626,
+        "end": 75.8647
+      },
+      {
+        "text": "exactly",
+        "start": 75.9547,
+        "end": 76.594
+      },
+      {
+        "text": "the",
+        "start": 76.684,
+        "end": 77.0116
+      },
+      {
+        "text": "trap",
+        "start": 77.1016,
+        "end": 77.437
+      },
+      {
+        "text": "Writing",
+        "start": 78.077,
+        "end": 78.4981
+      },
+      {
+        "text": "it",
+        "start": 78.5881,
+        "end": 78.7759
+      },
+      {
+        "text": "down",
+        "start": 78.8659,
+        "end": 79.1917
+      },
+      {
+        "text": "made",
+        "start": 79.2817,
+        "end": 79.6173
+      },
+      {
+        "text": "every",
+        "start": 79.7073,
+        "end": 80.074
+      },
+      {
+        "text": "choice",
+        "start": 80.164,
+        "end": 80.5845
+      },
+      {
+        "text": "visible",
+        "start": 80.6745,
+        "end": 81.1451
+      },
+      {
+        "text": "instead",
+        "start": 81.2351,
+        "end": 81.734
+      },
+      {
+        "text": "of",
+        "start": 81.824,
+        "end": 82.0164
+      },
+      {
+        "text": "automatic",
+        "start": 82.1064,
+        "end": 82.7015
+      },
+      {
+        "text": "After",
+        "start": 83.3415,
+        "end": 83.7822
+      },
+      {
+        "text": "that",
+        "start": 83.8722,
+        "end": 84.1892
+      },
+      {
+        "text": "the",
+        "start": 84.2792,
+        "end": 84.6068
+      },
+      {
+        "text": "plan",
+        "start": 84.6968,
+        "end": 85.0688
+      },
+      {
+        "text": "for",
+        "start": 85.1588,
+        "end": 85.4944
+      },
+      {
+        "text": "the",
+        "start": 85.5844,
+        "end": 85.912
+      },
+      {
+        "text": "next",
+        "start": 86.002,
+        "end": 86.5045
+      },
+      {
+        "text": "month",
+        "start": 86.5945,
+        "end": 87.0123
+      },
+      {
+        "text": "almost",
+        "start": 87.1023,
+        "end": 87.664
+      },
+      {
+        "text": "wrote",
+        "start": 87.754,
+        "end": 88.0811
+      },
+      {
+        "text": "itself",
+        "start": 88.1711,
+        "end": 88.7003
+      },
+      {
+        "text": "That's",
+        "start": 89.3403,
+        "end": 89.7592
+      },
+      {
+        "text": "why",
+        "start": 89.8492,
+        "end": 90.2377
+      },
+      {
+        "text": "a",
+        "start": 90.3277,
+        "end": 90.6132
+      },
+      {
+        "text": "plan",
+        "start": 90.7032,
+        "end": 91.0752
+      },
+      {
+        "text": "written",
+        "start": 91.1652,
+        "end": 91.5584
+      },
+      {
+        "text": "on",
+        "start": 91.6484,
+        "end": 91.9664
+      },
+      {
+        "text": "Sunday",
+        "start": 92.0564,
+        "end": 92.5417
+      },
+      {
+        "text": "beats",
+        "start": 92.6317,
+        "end": 93.0331
+      },
+      {
+        "text": "any",
+        "start": 93.1231,
+        "end": 93.4263
+      },
+      {
+        "text": "budgeting",
+        "start": 93.5163,
+        "end": 93.9924
+      },
+      {
+        "text": "app",
+        "start": 94.0824,
+        "end": 94.3273
+      },
+      {
+        "text": "And",
+        "start": 95.9173,
+        "end": 96.2338
+      },
+      {
+        "text": "then",
+        "start": 96.3238,
+        "end": 96.641
+      },
+      {
+        "text": "the",
+        "start": 96.731,
+        "end": 97.0586
+      },
+      {
+        "text": "other",
+        "start": 97.1486,
+        "end": 97.4828
+      },
+      {
+        "text": "part",
+        "start": 97.5728,
+        "end": 97.9314
+      },
+      {
+        "text": "of",
+        "start": 98.0214,
+        "end": 98.2138
+      },
+      {
+        "text": "it",
+        "start": 98.3038,
+        "end": 98.4916
+      },
+      {
+        "text": "was",
+        "start": 98.5816,
+        "end": 98.9881
+      },
+      {
+        "text": "that",
+        "start": 99.0781,
+        "end": 99.3951
+      },
+      {
+        "text": "we",
+        "start": 99.4851,
+        "end": 99.7895
+      },
+      {
+        "text": "kept",
+        "start": 99.8795,
+        "end": 100.2701
+      },
+      {
+        "text": "changing",
+        "start": 100.3601,
+        "end": 100.8813
+      },
+      {
+        "text": "the",
+        "start": 100.9713,
+        "end": 101.2989
+      },
+      {
+        "text": "plan",
+        "start": 101.3889,
+        "end": 101.7609
+      },
+      {
+        "text": "The",
+        "start": 102.4009,
+        "end": 102.7285
+      },
+      {
+        "text": "pattern",
+        "start": 102.8185,
+        "end": 103.2563
+      },
+      {
+        "text": "showed",
+        "start": 103.3463,
+        "end": 103.7247
+      },
+      {
+        "text": "up",
+        "start": 103.8147,
+        "end": 104.0011
+      },
+      {
+        "text": "almost",
+        "start": 104.0911,
+        "end": 104.6528
+      },
+      {
+        "text": "right",
+        "start": 104.7428,
+        "end": 105.0707
+      },
+      {
+        "text": "away",
+        "start": 105.1607,
+        "end": 105.5897
+      },
+      {
+        "text": "once",
+        "start": 105.6797,
+        "end": 106.1171
+      },
+      {
+        "text": "the",
+        "start": 106.2071,
+        "end": 106.5347
+      },
+      {
+        "text": "numbers",
+        "start": 106.6247,
+        "end": 107.1188
+      },
+      {
+        "text": "were",
+        "start": 107.2088,
+        "end": 107.518
+      },
+      {
+        "text": "on",
+        "start": 107.608,
+        "end": 107.926
+      },
+      {
+        "text": "paper",
+        "start": 108.016,
+        "end": 108.4192
+      },
+      {
+        "text": "Small",
+        "start": 109.0592,
+        "end": 109.4814
+      },
+      {
+        "text": "daily",
+        "start": 109.5714,
+        "end": 109.8918
+      },
+      {
+        "text": "spending",
+        "start": 109.9818,
+        "end": 110.4893
+      },
+      {
+        "text": "added",
+        "start": 110.5793,
+        "end": 110.9053
+      },
+      {
+        "text": "up",
+        "start": 110.9953,
+        "end": 111.1816
+      },
+      {
+        "text": "to",
+        "start": 111.2716,
+        "end": 111.5809
+      },
+      {
+        "text": "more",
+        "start": 111.6709,
+        "end": 112.0031
+      },
+      {
+        "text": "than",
+        "start": 112.0931,
+        "end": 112.4326
+      },
+      {
+        "text": "the",
+        "start": 112.5226,
+        "end": 112.8502
+      },
+      {
+        "text": "rent",
+        "start": 112.9402,
+        "end": 113.2465
+      },
+      {
+        "text": "by",
+        "start": 113.3365,
+        "end": 113.6644
+      },
+      {
+        "text": "the",
+        "start": 113.7544,
+        "end": 114.082
+      },
+      {
+        "text": "end",
+        "start": 114.172,
+        "end": 114.4493
+      },
+      {
+        "text": "of",
+        "start": 114.5393,
+        "end": 114.7317
+      },
+      {
+        "text": "the",
+        "start": 114.8217,
+        "end": 115.1493
+      },
+      {
+        "text": "month",
+        "start": 115.2393,
+        "end": 115.657
+      },
+      {
+        "text": "Nothing",
+        "start": 116.297,
+        "end": 116.7374
+      },
+      {
+        "text": "about",
+        "start": 116.8274,
+        "end": 117.2321
+      },
+      {
+        "text": "it",
+        "start": 117.3221,
+        "end": 117.5099
+      },
+      {
+        "text": "felt",
+        "start": 117.5999,
+        "end": 117.9956
+      },
+      {
+        "text": "expensive",
+        "start": 118.0856,
+        "end": 118.7174
+      },
+      {
+        "text": "in",
+        "start": 118.8074,
+        "end": 119.0885
+      },
+      {
+        "text": "the",
+        "start": 119.1785,
+        "end": 119.5061
+      },
+      {
+        "text": "moment",
+        "start": 119.5961,
+        "end": 119.9948
+      },
+      {
+        "text": "which",
+        "start": 120.0848,
+        "end": 120.449
+      },
+      {
+        "text": "is",
+        "start": 120.539,
+        "end": 120.8412
+      },
+      {
+        "text": "exactly",
+        "start": 120.9312,
+        "end": 121.5705
+      },
+      {
+        "text": "the",
+        "start": 121.6605,
+        "end": 121.9881
+      },
+      {
+        "text": "trap",
+        "start": 122.0781,
+        "end": 122.4135
+      },
+      {
+        "text": "Writing",
+        "start": 123.0535,
+        "end": 123.4746
+      },
+      {
+        "text": "it",
+        "start": 123.5646,
+        "end": 123.7523
+      },
+      {
+        "text": "down",
+        "start": 123.8423,
+        "end": 124.1682
+      },
+      {
+        "text": "made",
+        "start": 124.2582,
+        "end": 124.5938
+      },
+      {
+        "text": "every",
+        "start": 124.6838,
+        "end": 125.0504
+      },
+      {
+        "text": "choice",
+        "start": 125.1404,
+        "end": 125.561
+      },
+      {
+        "text": "visible",
+        "start": 125.651,
+        "end": 126.1216
+      },
+      {
+        "text": "instead",
+        "start": 126.2116,
+        "end": 126.7105
+      },
+      {
+        "text": "of",
+        "start": 126.8005,
+        "end": 126.9929
+      },
+      {
+        "text": "automatic",
+        "start": 127.0829,
+        "end": 127.678
+      },
+      {
+        "text": "After",
+        "start": 128.318,
+        "end": 128.7587
+      },
+      {
+        "text": "that",
+        "start": 128.8487,
+        "end": 129.1657
+      },
+      {
+        "text": "the",
+        "start": 129.2557,
+        "end": 129.5833
+      },
+      {
+        "text": "plan",
+        "start": 129.6733,
+        "end": 130.0453
+      },
+      {
+        "text": "for",
+        "start": 130.1353,
+        "end": 130.4709
+      },
+      {
+        "text": "the",
+        "start": 130.5609,
+        "end": 130.8885
+      },
+      {
+        "text": "next",
+        "start": 130.9785,
+        "end": 131.481
+      },
+      {
+        "text": "month",
+        "start": 131.571,
+        "end": 131.9888
+      },
+      {
+        "text": "almost",
+        "start": 132.0788,
+        "end": 132.6404
+      },
+      {
+        "text": "wrote",
+        "start": 132.7304,
+        "end": 133.0576
+      },
+      {
+        "text": "itself",
+        "start": 133.1476,
+        "end": 133.6768
+      },
+      {
+        "text": "It",
+        "start": 134.3168,
+        "end": 134.5046
+      },
+      {
+        "text": "took",
+        "start": 134.5946,
+        "end": 134.9055
+      },
+      {
+        "text": "a",
+        "start": 134.9955,
+        "end": 135.281
+      },
+      {
+        "text": "while",
+        "start": 135.371,
+        "end": 135.8334
+      },
+      {
+        "text": "to",
+        "start": 135.9234,
+        "end": 136.2327
+      },
+      {
+        "text": "settle",
+        "start": 136.3227,
+        "end": 136.725
+      },
+      {
+        "text": "Here's",
+        "start": 138.315,
+        "end": 138.705
+      },
+      {
+        "text": "the",
+        "start": 138.795,
+        "end": 139.1226
+      },
+      {
+        "text": "biggest",
+        "start": 139.2126,
+        "end": 139.6631
+      },
+      {
+        "text": "mistake",
+        "start": 139.7531,
+        "end": 140.3044
+      },
+      {
+        "text": "I",
+        "start": 140.3944,
+        "end": 141.1303
+      },
+      {
+        "text": "made",
+        "start": 141.2203,
+        "end": 141.5559
+      },
+      {
+        "text": "with",
+        "start": 141.6459,
+        "end": 141.912
+      },
+      {
+        "text": "my",
+        "start": 142.002,
+        "end": 142.3665
+      },
+      {
+        "text": "first",
+        "start": 142.4565,
+        "end": 142.8984
+      },
+      {
+        "text": "three",
+        "start": 142.9884,
+        "end": 143.3403
+      },
+      {
+        "text": "clients",
+        "start": 143.4303,
+        "end": 143.9359
+      },
+      {
+        "text": "We",
+        "start": 144.5759,
+        "end": 144.8803
+      },
+      {
+        "text": "tracked",
+        "start": 144.9703,
+        "end": 145.4153
+      },
+      {
+        "text": "every",
+        "start": 145.5053,
+        "end": 145.872
+      },
+      {
+        "text": "purchase",
+        "start": 145.962,
+        "end": 146.4676
+      },
+      {
+        "text": "for",
+        "start": 146.5576,
+        "end": 146.8932
+      },
+      {
+        "text": "three",
+        "start": 146.9832,
+        "end": 147.3352
+      },
+      {
+        "text": "weeks",
+        "start": 147.4252,
+        "end": 147.9096
+      },
+      {
+        "text": "and",
+        "start": 147.9996,
+        "end": 148.3161
+      },
+      {
+        "text": "wrote",
+        "start": 148.4061,
+        "end": 148.7332
+      },
+      {
+        "text": "the",
+        "start": 148.8233,
+        "end": 149.1509
+      },
+      {
+        "text": "totals",
+        "start": 149.2409,
+        "end": 149.7409
+      },
+      {
+        "text": "in",
+        "start": 149.8309,
+        "end": 150.112
+      },
+      {
+        "text": "a",
+        "start": 150.202,
+        "end": 150.4875
+      },
+      {
+        "text": "notebook",
+        "start": 150.5775,
+        "end": 151.0908
+      },
+      {
+        "text": "The",
+        "start": 151.7308,
+        "end": 152.0584
+      },
+      {
+        "text": "pattern",
+        "start": 152.1484,
+        "end": 152.5861
+      },
+      {
+        "text": "showed",
+        "start": 152.6761,
+        "end": 153.0546
+      },
+      {
+        "text": "up",
+        "start": 153.1446,
+        "end": 153.331
+      },
+      {
+        "text": "almost",
+        "start": 153.421,
+        "end": 153.9826
+      },
+      {
+        "text": "right",
+        "start": 154.0726,
+        "end": 154.4006
+      },
+      {
+        "text": "away",
+        "start": 154.4906,
+        "end": 154.9196
+      },
+      {
+        "text": "once",
+        "start": 155.0096,
+        "end": 155.447
+      },
+      {
+        "text": "the",
+        "start": 155.537,
+        "end": 155.8646
+      },
+      {
+        "text": "numbers",
+        "start": 155.9546,
+        "end": 156.4486
+      },
+      {
+        "text": "were",
+        "start": 156.5386,
+        "end": 156.8479
+      },
+      {
+        "text": "on",
+        "start": 156.9379,
+        "end": 157.2559
+      },
+      {
+        "text": "paper",
+        "start": 157.3459,
+        "end": 157.749
+      },
+      {
+        "text": "Small",
+        "start": 158.389,
+        "end": 158.8113
+      },
+      {
+        "text": "daily",
+        "start": 158.9013,
+        "end": 159.2217
+      },
+      {
+        "text": "spending",
+        "start": 159.3117,
+        "end": 159.8191
+      },
+      {
+        "text": "added",
+        "start": 159.9091,
+        "end": 160.2352
+      },
+      {
+        "text": "up",
+        "start": 160.3252,
+        "end": 160.5115
+      },
+      {
+        "text": "to",
+        "start": 160.6015,
+        "end": 160.9108
+      },
+      {
+        "text": "more",
+        "start": 161.0008,
+        "end": 161.333
+      },
+      {
+        "text": "than",
+        "start": 161.423,
+        "end": 161.7625
+      },
+      {
+        "text": "the",
+        "start": 161.8525,
+        "end": 162.1801
+      },
+      {
+        "text": "rent",
+        "start": 162.2701,
+        "end": 162.5764
+      },
+      {
+        "text": "by",
+        "start": 162.6664,
+        "end": 162.9942
+      },
+      {
+        "text": "the",
+        "start": 163.0842,
+        "end": 163.4119
+      },
+      {
+        "text": "end",
+        "start": 163.5019,
+        "end": 163.7792
+      },
+      {
+        "text": "of",
+        "start": 163.8692,
+        "end": 164.0616
+      },
+      {
+        "text": "the",
+        "start": 164.1516,
+        "end": 164.4792
+      },
+      {
+        "text": "month",
+        "start": 164.5692,
+        "end": 164.9869
+      },
+      {
+        "text": "Nothing",
+        "start": 165.6269,
+        "end": 166.0673
+      },
+      {
+        "text": "about",
+        "start": 166.1573,
+        "end": 166.562
+      },
+      {
+        "text": "it",
+        "start": 166.652,
+        "end": 166.8397
+      },
+      {
+        "text": "felt",
+        "start": 166.9297,
+        "end": 167.3255
+      },
+      {
+        "text": "expensive",
+        "start": 167.4155,
+        "end": 168.0473
+      },
+      {
+        "text": "in",
+        "start": 168.1373,
+        "end": 168.4184
+      },
+      {
+        "text": "the",
+        "start": 168.5084,
+        "end": 168.836
+      },
+      {
+        "text": "moment",
+        "start": 168.926,
+        "end": 169.3247
+      },
+      {
+        "text": "which",
+        "start": 169.4147,
+        "end": 169.7789
+      },
+      {
+        "text": "is",
+        "start": 169.8689,
+        "end": 170.1711
+      },
+      {
+        "text": "exactly",
+        "start": 170.2611,
+        "end": 170.9003
+      },
+      {
+        "text": "the",
+        "start": 170.9903,
+        "end": 171.3179
+      },
+      {
+        "text": "trap",
+        "start": 171.4079,
+        "end": 171.7434
+      },
+      {
+        "text": "Writing",
+        "start": 172.3834,
+        "end": 172.8044
+      },
+      {
+        "text": "it",
+        "start": 172.8944,
+        "end": 173.0822
+      },
+      {
+        "text": "down",
+        "start": 173.1722,
+        "end": 173.4981
+      },
+      {
+        "text": "made",
+        "start": 173.5881,
+        "end": 173.9237
+      },
+      {
+        "text": "every",
+        "start": 174.0137,
+        "end": 174.3803
+      },
+      {
+        "text": "choice",
+        "start": 174.4703,
+        "end": 174.8908
+      },
+      {
+        "text": "visible",
+        "start": 174.9808,
+        "end": 175.4514
+      },
+      {
+        "text": "instead",
+        "start": 175.5414,
+        "end": 176.0404
+      },
+      {
+        "text": "of",
+        "start": 176.1304,
+        "end": 176.3228
+      },
+      {
+        "text": "automatic",
+        "start": 176.4128,
+        "end": 177.0078
+      },
+      {
+        "text": "After",
+        "start": 177.6478,
+        "end": 178.0886
+      },
+      {
+        "text": "that",
+        "start": 178.1786,
+        "end": 178.4955
+      },
+      {
+        "text": "the",
+        "start": 178.5855,
+        "end": 178.9131
+      },
+      {
+        "text": "plan",
+        "start": 179.0031,
+        "end": 179.3751
+      },
+      {
+        "text": "for",
+        "start": 179.4651,
+        "end": 179.8008
+      },
+      {
+        "text": "the",
+        "start": 179.8908,
+        "end": 180.2184
+      },
+      {
+        "text": "next",
+        "start": 180.3084,
+        "end": 180.8109
+      },
+      {
+        "text": "month",
+        "start": 180.9009,
+        "end": 181.3186
+      },
+      {
+        "text": "almost",
+        "start": 181.4086,
+        "end": 181.9703
+      },
+      {
+        "text": "wrote",
+        "start": 182.0603,
+        "end": 182.3875
+      },
+      {
+        "text": "itself",
+        "start": 182.4775,
+        "end": 183.0067
+      },
+      {
+        "text": "The",
+        "start": 183.6467,
+        "end": 183.9743
+      },
+      {
+        "text": "lesson",
+        "start": 184.0643,
+        "end": 184.5
+      },
+      {
+        "text": "is",
+        "start": 184.59,
+        "end": 184.8922
+      },
+      {
+        "text": "simple",
+        "start": 184.9822,
+        "end": 185.435
+      },
+      {
+        "text": "charge",
+        "start": 185.525,
+        "end": 185.9837
+      },
+      {
+        "text": "for",
+        "start": 186.0737,
+        "end": 186.4094
+      },
+      {
+        "text": "the",
+        "start": 186.4994,
+        "end": 186.827
+      },
+      {
+        "text": "result",
+        "start": 186.917,
+        "end": 187.4138
+      },
+      {
+        "text": "not",
+        "start": 187.5038,
+        "end": 187.8387
+      },
+      {
+        "text": "the",
+        "start": 187.9287,
+        "end": 188.2563
+      },
+      {
+        "text": "hours",
+        "start": 188.3463,
+        "end": 188.7551
+      },
+      {
+        "text": "It",
+        "start": 190.3451,
+        "end": 190.5329
+      },
+      {
+        "text": "was",
+        "start": 190.6229,
+        "end": 191.0294
+      },
+      {
+        "text": "kind",
+        "start": 191.1194,
+        "end": 191.543
+      },
+      {
+        "text": "of",
+        "start": 191.633,
+        "end": 191.8254
+      },
+      {
+        "text": "the",
+        "start": 191.9154,
+        "end": 192.243
+      },
+      {
+        "text": "same",
+        "start": 192.333,
+        "end": 192.7545
+      },
+      {
+        "text": "as",
+        "start": 192.8445,
+        "end": 193.1881
+      },
+      {
+        "text": "before",
+        "start": 193.2781,
+        "end": 193.7083
+      },
+      {
+        "text": "more",
+        "start": 193.7983,
+        "end": 194.1305
+      },
+      {
+        "text": "or",
+        "start": 194.2205,
+        "end": 194.4915
+      },
+      {
+        "text": "less",
+        "start": 194.5815,
+        "end": 194.9713
+      },
+      {
+        "text": "with",
+        "start": 195.0613,
+        "end": 195.3274
+      },
+      {
+        "text": "the",
+        "start": 195.4174,
+        "end": 195.745
+      },
+      {
+        "text": "numbers",
+        "start": 195.835,
+        "end": 196.3291
+      },
+      {
+        "text": "We",
+        "start": 196.9691,
+        "end": 197.2735
+      },
+      {
+        "text": "tracked",
+        "start": 197.3635,
+        "end": 197.8085
+      },
+      {
+        "text": "every",
+        "start": 197.8985,
+        "end": 198.2651
+      },
+      {
+        "text": "purchase",
+        "start": 198.3551,
+        "end": 198.8607
+      },
+      {
+        "text": "for",
+        "start": 198.9507,
+        "end": 199.2864
+      },
+      {
+        "text": "three",
+        "start": 199.3764,
+        "end": 199.7283
+      },
+      {
+        "text": "weeks",
+        "start": 199.8183,
+        "end": 200.3028
+      },
+      {
+        "text": "and",
+        "start": 200.3928,
+        "end": 200.7092
+      },
+      {
+        "text": "wrote",
+        "start": 200.7992,
+        "end": 201.1264
+      },
+      {
+        "text": "the",
+        "start": 201.2164,
+        "end": 201.544
+      },
+      {
+        "text": "totals",
+        "start": 201.634,
+        "end": 202.1341
+      },
+      {
+        "text": "in",
+        "start": 202.2241,
+        "end": 202.5051
+      },
+      {
+        "text": "a",
+        "start": 202.5951,
+        "end": 202.8807
+      },
+      {
+        "text": "notebook",
+        "start": 202.9707,
+        "end": 203.4839
+      },
+      {
+        "text": "The",
+        "start": 204.1239,
+        "end": 204.4515
+      },
+      {
+        "text": "pattern",
+        "start": 204.5415,
+        "end": 204.9793
+      },
+      {
+        "text": "showed",
+        "start": 205.0693,
+        "end": 205.4478
+      },
+      {
+        "text": "up",
+        "start": 205.5377,
+        "end": 205.7241
+      },
+      {
+        "text": "almost",
+        "start": 205.8141,
+        "end": 206.3758
+      },
+      {
+        "text": "right",
+        "start": 206.4658,
+        "end": 206.7937
+      },
+      {
+        "text": "away",
+        "start": 206.8837,
+        "end": 207.3127
+      },
+      {
+        "text": "once",
+        "start": 207.4027,
+        "end": 207.8401
+      },
+      {
+        "text": "the",
+        "start": 207.9301,
+        "end": 208.2577
+      },
+      {
+        "text": "numbers",
+        "start": 208.3477,
+        "end": 208.8418
+      },
+      {
+        "text": "were",
+        "start": 208.9318,
+        "end": 209.241
+      },
+      {
+        "text": "on",
+        "start": 209.331,
+        "end": 209.649
+      },
+      {
+        "text": "paper",
+        "start": 209.739,
+        "end": 210.1422
+      },
+      {
+        "text": "Small",
+        "start": 210.7822,
+        "end": 211.2044
+      },
+      {
+        "text": "daily",
+        "start": 211.2944,
+        "end": 211.6149
+      },
+      {
+        "text": "spending",
+        "start": 211.7049,
+        "end": 212.2123
+      },
+      {
+        "text": "added",
+        "start": 212.3023,
+        "end": 212.6283
+      },
+      {
+        "text": "up",
+        "start": 212.7183,
+        "end": 212.9047
+      },
+      {
+        "text": "to",
+        "start": 212.9947,
+        "end": 213.3039
+      },
+      {
+        "text": "more",
+        "start": 213.3939,
+        "end": 213.7261
+      },
+      {
+        "text": "than",
+        "start": 213.8161,
+        "end": 214.1556
+      },
+      {
+        "text": "the",
+        "start": 214.2456,
+        "end": 214.5733
+      },
+      {
+        "text": "rent",
+        "start": 214.6633,
+        "end": 214.9695
+      },
+      {
+        "text": "by",
+        "start": 215.0595,
+        "end": 215.3874
+      },
+      {
+        "text": "the",
+        "start": 215.4774,
+        "end": 215.805
+      },
+      {
+        "text": "end",
+        "start": 215.895,
+        "end": 216.1723
+      },
+      {
+        "text": "of",
+        "start": 216.2623,
+        "end": 216.4547
+      },
+      {
+        "text": "the",
+        "start": 216.5447,
+        "end": 216.8723
+      },
+      {
+        "text": "month",
+        "start": 216.9623,
+        "end": 217.38
+      },
+      {
+        "text": "Nothing",
+        "start": 218.02,
+        "end": 218.4604
+      },
+      {
+        "text": "about",
+        "start": 218.5504,
+        "end": 218.9551
+      },
+      {
+        "text": "it",
+        "start": 219.0451,
+        "end": 219.2329
+      },
+      {
+        "text": "felt",
+        "start": 219.3229,
+        "end": 219.7186
+      },
+      {
+        "text": "expensive",
+        "start": 219.8086,
+        "end": 220.4405
+      },
+      {
+        "text": "in",
+        "start": 220.5305,
+        "end": 220.8115
+      },
+      {
+        "text": "the",
+        "start": 220.9015,
+        "end": 221.2291
+      },
+      {
+        "text": "moment",
+        "start": 221.3191,
+        "end": 221.7178
+      },
+      {
+        "text": "which",
+        "start": 221.8078,
+        "end": 222.1721
+      },
+      {
+        "text": "is",
+        "start": 222.2621,
+        "end": 222.5642
+      },
+      {
+        "text": "exactly",
+        "start": 222.6542,
+        "end": 223.2935
+      },
+      {
+        "text": "the",
+        "start": 223.3835,
+        "end": 223.7111
+      },
+      {
+        "text": "trap",
+        "start": 223.8011,
+        "end": 224.1365
+      },
+      {
+        "text": "Writing",
+        "start": 224.7765,
+        "end": 225.1976
+      },
+      {
+        "text": "it",
+        "start": 225.2876,
+        "end": 225.4754
+      },
+      {
+        "text": "down",
+        "start": 225.5654,
+        "end": 225.8912
+      },
+      {
+        "text": "made",
+        "start": 225.9812,
+        "end": 226.3168
+      },
+      {
+        "text": "every",
+        "start": 226.4068,
+        "end": 226.7735
+      },
+      {
+        "text": "choice",
+        "start": 226.8635,
+        "end": 227.284
+      },
+      {
+        "text": "visible",
+        "start": 227.374,
+        "end": 227.8446
+      },
+      {
+        "text": "instead",
+        "start": 227.9346,
+        "end": 228.4335
+      },
+      {
+        "text": "of",
+        "start": 228.5235,
+        "end": 228.7159
+      },
+      {
+        "text": "automatic",
+        "start": 228.8059,
+        "end": 229.401
+      },
+      {
+        "text": "But",
+        "start": 230.041,
+        "end": 230.3402
+      },
+      {
+        "text": "we",
+        "start": 230.4303,
+        "end": 230.7346
+      },
+      {
+        "text": "kept",
+        "start": 230.8246,
+        "end": 231.2152
+      },
+      {
+        "text": "going",
+        "start": 231.3053,
+        "end": 231.6805
+      }
     ]
   }
 }

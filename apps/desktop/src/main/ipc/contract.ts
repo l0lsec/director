@@ -5,7 +5,8 @@ import type { Transcript } from '../transcribe/transcribe';
 import type { ModelInfo } from '../transcribe/models';
 import { OpSchema, TakeSchema, TakeMarkerSchema, MediaRefSchema, type Project, type Take, type MediaRef } from '@director/engine';
 import type { ImportResult } from '@director/library';
-import type { Structure, Draft, HookIdea, VoiceCheck, ReleaseCopy, DirectorAction, ActionProblem, PreviewItem, ActionType, StepResult } from '@director/ai';
+import type { Structure, Draft, HookIdea, VoiceCheck, ReleaseCopy, DirectorAction, ActionProblem, PreviewItem, ActionType, StepResult, DroppedMoment } from '@director/ai';
+import type { Moment } from '@director/analysis';
 import type { UsageSummary } from '@director/library';
 import type { RefAnalysis } from '../library/handlers';
 import type { McpStatus } from '../mcp/server';
@@ -47,6 +48,8 @@ export const channels = {
   'project:close': ch<boolean>()(z.object({ projectId: z.string().min(1).max(64) }).strict()),
   'project:list': ch<Array<{ dir: string; name: string; updatedAt: string }>>()(Empty),
   'project:dir': ch<string>()(z.object({ projectId: z.string().min(1).max(64) }).strict()),
+  'project:createFrom': ch<{ dir: string; name: string; id: string }>()(z.object({ doc: z.unknown(), parentDir: Path.optional() }).strict()),
+  'project:trash': ch<boolean>()(z.object({ dir: Path }).strict()),
   'take:begin': ch<{ takeId: string; dir: string; camera: string }>()(z.object({
     title: z.string().min(1).max(200), projectDir: Path.optional(), projectId: z.string().max(64).optional(),
     script: TakeSchema.shape.script, devices: TakeSchema.shape.devices, mimeType: z.string().max(120), videoBitsPerSecond: z.number().int().nonnegative(),
@@ -128,6 +131,11 @@ export const channels = {
   'claude:hooks': ch<{ hooks: HookIdea[]; costUsd: number }>()(z.object({ brandId: Id, voiceId: Id.nullable().optional(), topic: z.string().min(1).max(2000), count: z.number().int().min(1).max(30).optional() }).strict()),
   'claude:voiceCheck': ch<{ check: VoiceCheck; costUsd: number }>()(z.object({ brandId: Id, voiceId: Id, script: z.string().min(1).max(100_000) }).strict()),
   'claude:release': ch<{ copy: ReleaseCopy; costUsd: number }>()(z.object({ brandId: Id, voiceId: Id.nullable().optional(), transcript: z.string().min(1).max(200_000) }).strict()),
+  'claude:moments': ch<{ moments: Moment[]; dropped: DroppedMoment[]; costUsd: number }>()(z.object({
+    words: z.array(z.object({ text: z.string().max(200), start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).strict()).min(1).max(200_000),
+    count: z.number().int().min(1).max(20), minSec: z.number().min(5).max(170), maxSec: z.number().min(10).max(180),
+    goal: z.string().max(2000).optional(), brandId: Id.nullable().optional(),
+  }).strict()),
   'claude:director': ch<{ summary: string; actions: DirectorAction[]; plan: { ok: boolean; problems: ActionProblem[]; preview: PreviewItem[]; before: number; after: number; removedUs: number; counts: Record<ActionType, number> }; costUsd: number }>()(z.object({
     doc: z.unknown(), goal: z.string().max(4000), brandId: Id.nullable().optional(), refId: Id.nullable().optional(), targetSec: z.number().min(5).max(3600).nullable().optional(),
   }).strict()),
