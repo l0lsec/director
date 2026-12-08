@@ -1,4 +1,4 @@
-import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, defaultMotion, separateAudioOps, planUpscale, findClip, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
+import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, defaultMotion, separateAudioOps, planUpscale, lowLatencyScales, findClip, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
 import { planShort, type AgentContext, type AgentHost, type Approval, type ApprovalRequest, type MadeShort } from '../src';
 
 const S = 1_000_000;
@@ -60,11 +60,13 @@ export function fixtureTemplates(doc: Project): Template[] {
   return [{ ...t, id: 'tpl_lower' }];
 }
 
-export interface TestCtx extends AgentContext { history: History; approvals: ApprovalRequest[]; decide: (r: ApprovalRequest) => Approval; agentEntries: number; made: Array<{ dir: string; doc: Project; opts: unknown }> }
+export interface TestCtx extends AgentContext { history: History; approvals: ApprovalRequest[]; decide: (r: ApprovalRequest) => Approval; agentEntries: number; made: Array<{ dir: string; doc: Project; opts: unknown }>; upscaler: { model: 'ready' | 'download'; downloads: number } }
 
 /** A context with a real undo history and an in-memory host, for unit tests. */
-export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: ApprovalRequest) => Approval } = {}): TestCtx {
+export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: ApprovalRequest) => Approval; upscaleModel?: 'ready' | 'download' } = {}): TestCtx {
   const history = new History(doc);
+  // A fresh Mac by default: the 4x model has not been downloaded.
+  const upscaler = { model: opts.upscaleModel ?? ('download' as 'ready' | 'download'), downloads: 0 };
   let rev = 0;
   let selection: string[] = [];
   let playhead = 0;
@@ -110,15 +112,22 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
       history.apply(r.ops, 'Separate voice and music'); rev++;
       return { voiceClip: r.voiceClip, restClip: r.restClip, restDb: o.restDb ?? -12, seconds: src.durationUs / S };
     },
-    upscale: async (id, scale) => {
+    upscaleOptions: async (w, h) => ({ scales: lowLatencyScales(w, h), large: { fits: w <= 1920 && h <= 1080 && w >= 1 && h >= 1, model: upscaler.model } }),
+    upscale: async (id, scale, o) => {
       const d = history.doc;
       const c = findClip(d, id)!.clip;
       const m = d.media[c.mediaId!]!;
-      const plan = planUpscale(m, d.canvas, c);
-      const s = scale ?? (plan.ok ? plan.scale : 2);
+      const plan = planUpscale(m, d.canvas, c, await host.upscaleOptions!(m.width!, m.height!), scale);
+      if (!plan.ok) throw new Error(plan.reason);
+      let downloaded = false;
+      if (plan.needsModel) {
+        if (!o?.download) throw new Error('The 4x upscaler needs a one-time download from Apple first.');
+        upscaler.model = 'ready'; upscaler.downloads++; downloaded = true;
+      }
+      const s = plan.scale;
       const up: MediaRef = { ...m, id: `${m.id}_up${s}`, hash: `hash_up_${m.id}`.padEnd(16, '0').slice(0, 16), path: `/cache/${m.id}-upscaled-${s}x.mov`, name: `${m.name} (upscaled ${s}x)`, width: Math.round(m.width! * s), height: Math.round(m.height! * s) };
       history.apply([...(d.media[up.id] ? [] : [{ op: 'addMedia' as const, media: up }]), { op: 'updateClip', id, patch: { mediaId: up.id } }], `Upscale ${s}x`); rev++;
-      return { scale: s, width: up.width!, height: up.height!, from: `${m.width}x${m.height}` };
+      return { scale: s, width: up.width!, height: up.height!, from: `${m.width}x${m.height}`, downloaded };
     },
     exportVideo: async (o) => { const j = { id: `exp_${exports.length + 1}`, status: 'queued', progress: 0, path: `/exports/${o.fileName ?? 'Fixture reel.mp4'}` }; exports.push(j); return { jobId: j.id, path: j.path }; },
     exportJobs: () => exports,
@@ -189,6 +198,7 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
     approvals: [],
     agentEntries: 0,
     made,
+    upscaler,
     decide: opts.approve ?? (() => ({ ok: true })),
     getDoc: () => history.doc,
     revision: () => rev,

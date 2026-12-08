@@ -32,6 +32,9 @@ const MIGRATIONS: string[] = [
      platform TEXT, url TEXT, posted TEXT, duration_us INTEGER, views INTEGER, likes INTEGER, comments INTEGER, shares INTEGER, watch_pct REAL,
      features TEXT NOT NULL DEFAULT '{}', created TEXT NOT NULL, updated TEXT NOT NULL, deleted_at TEXT);
    CREATE INDEX posts_brand ON posts(brand_id, deleted_at);`,
+  `CREATE TABLE chats (id TEXT PRIMARY KEY, project_dir TEXT NOT NULL, title TEXT NOT NULL, messages TEXT NOT NULL DEFAULT '[]',
+     items TEXT NOT NULL DEFAULT '[]', cost_usd REAL NOT NULL DEFAULT 0, created TEXT NOT NULL, updated TEXT NOT NULL, deleted_at TEXT);
+   CREATE INDEX chats_project ON chats(project_dir, deleted_at, updated);`,
 ];
 
 export type Row = Record<string, unknown>;

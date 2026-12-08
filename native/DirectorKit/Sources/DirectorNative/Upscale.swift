@@ -3,11 +3,15 @@ import AVFoundation
 import VideoToolbox
 import CoreVideo
 
-// upscale: a sharper, larger copy of a video with Apple's on-device super-resolution scaler (VideoToolbox
-// VTLowLatencySuperResolutionScaler: no model download, sources up to 1280 px on their longest side).
+// upscale: a sharper, larger copy of a video with Apple's on-device super-resolution scalers (VideoToolbox).
+//   1.5x and 2x: VTLowLatencySuperResolutionScaler, no download, sources up to 1280 px on their longest side.
+//   4x: VTSuperResolutionScaler (UpscaleLarge.swift), sources up to 1920x1080, with a one-time model download from
+//   Apple that only --download-model starts, so it happens when the person asks for it.
 //
-//   director-native upscale --file <video> --out <out.mov> [--scale 2|1.5]
-//   director-native upscale --check --width <w> --height <h>     which scales a source of that size supports
+//   director-native upscale --file <video> --out <out.mov> [--scale 2|1.5|4] [--engine fast|model]
+//   director-native upscale --check --width <w> --height <h>     which scales a source of that size supports, and the
+//                                                                4x model's status ("large")
+//   director-native upscale --download-model                     download the 4x model; progress lines, then {"model":"ready"}
 //
 // Video is re-encoded as HEVC at a high bitrate; audio is copied unchanged. Progress lines: {"progress": 0..1}.
 // Last line: {"out", "width", "height", "frames", "scale"}.
@@ -29,18 +33,24 @@ func runUpscale(_ args: [String]) {
         var out = limits()
         out["supported"] = VTLowLatencySuperResolutionScalerConfiguration.isSupported
         out["scales"] = supportedScales(w, h)
+        out["large"] = largeStatus(w, h)
         emit(out)
         return
     }
+    if args.contains("--download-model") { downloadLargeModel(); return }
     guard let file = option("--file", in: args), let outPath = option("--out", in: args) else {
-        fail("usage: director-native upscale --file <video> --out <out.mov> [--scale 2|1.5]", code: 2)
+        fail("usage: director-native upscale --file <video> --out <out.mov> [--scale 2|1.5|4]", code: 2)
     }
     let scale = Double(option("--scale", in: args) ?? "2") ?? 2
     let asset = AVURLAsset(url: URL(fileURLWithPath: file))
     let sem = DispatchSemaphore(value: 0)
     var result: Result<[String: Any], Error> = .failure(NSError(domain: "upscale", code: 0))
     Task {
-        do { result = .success(try await upscale(asset: asset, out: outPath, scale: scale)) } catch { result = .failure(error) }
+        do {
+            result = .success(try await (useLarge(asset: asset, scale: scale, engine: option("--engine", in: args))
+                ? upscaleLarge(asset: asset, out: outPath)
+                : upscale(asset: asset, out: outPath, scale: scale)))
+        } catch { result = .failure(error) }
         sem.signal()
     }
     sem.wait()
@@ -50,7 +60,20 @@ func runUpscale(_ args: [String]) {
     }
 }
 
-private func err(_ msg: String) -> NSError { NSError(domain: "upscale", code: 1, userInfo: [NSLocalizedDescriptionKey: msg]) }
+/// 4x uses the model scaler unless the source is small enough for the low-latency one and `--engine fast` asks for it
+/// (or the model is not downloaded); `--engine model` always takes the model scaler. Other scales are low-latency.
+private func useLarge(asset: AVURLAsset, scale: Double, engine: String?) async throws -> Bool {
+    guard abs(scale - 4) < 0.01 else { return false }
+    if engine == "model" { return true }
+    guard let v = try await asset.loadTracks(withMediaType: .video).first else { return true }
+    let n = try await v.load(.naturalSize)
+    let fast = supportedScales(Int(n.width.rounded()), Int(n.height.rounded())).contains(4)
+    if engine == "fast" { return !fast }
+    let ready = largeConfig(Int(n.width.rounded()), Int(n.height.rounded()))?.configurationModelStatus == .ready
+    return !(fast && !ready)
+}
+
+func err(_ msg: String) -> NSError { NSError(domain: "upscale", code: 1, userInfo: [NSLocalizedDescriptionKey: msg]) }
 
 private func upscale(asset: AVURLAsset, out outPath: String, scale: Double) async throws -> [String: Any] {
     guard let vtrack = try await asset.loadTracks(withMediaType: .video).first else { throw err("the file has no video") }
@@ -168,7 +191,7 @@ private func upscale(asset: AVURLAsset, out outPath: String, scale: Double) asyn
 }
 
 /// Copies plane 1 (the interleaved CbCr plane of a bi-planar 4:2:0 buffer) row by row; both buffers are the same size.
-private func copyChroma(from a: CVPixelBuffer, to b: CVPixelBuffer) {
+func copyChroma(from a: CVPixelBuffer, to b: CVPixelBuffer) {
     CVPixelBufferLockBaseAddress(a, .readOnly)
     CVPixelBufferLockBaseAddress(b, [])
     defer { CVPixelBufferUnlockBaseAddress(a, .readOnly); CVPixelBufferUnlockBaseAddress(b, []) }

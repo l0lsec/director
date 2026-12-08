@@ -174,15 +174,24 @@ export function appTools(): ToolDef[] {
     }),
     defineAct({
       name: 'upscale', title: 'Upscale a video clip', group: 'media', mutates: true,
-      description: 'Swap a low-resolution video clip to a sharper copy made on this Mac (Apple super resolution, 2x or 1.5x). Without scale it picks 2x when the frame enlarges the clip 1.75x or more, else 1.5x, and refuses clips that already have enough pixels or are larger than the upscaler takes (1280 px on the longest side). One undo step.',
-      input: { clip: Ref, scale: z.union([z.literal(2), z.literal(1.5)]).optional().describe('2 or 1.5; leave out to pick from how much the frame enlarges the clip') },
-      examples: [{ args: { clip: 'clip_broll' } }],
-      describe: (a) => `Upscale${a.scale ? ` ${a.scale}x` : ''}`,
+      description: 'Swap a low-resolution video clip to a sharper copy made on this Mac (Apple super resolution: 1.5x, 2x or 4x). Without scale it takes the smallest factor that leaves the frame stretching the clip at most about 1.17x (2x from 1.75x, 4x above 2.33x), within what this Mac takes for the clip\'s size, and refuses clips that already have enough pixels or that no upscaler takes. 4x is the sharpest and needs a one-time model download from Apple: without download it fails with MODEL_NEEDED, so ask the person before passing download: true. One undo step.',
+      input: {
+        clip: Ref,
+        scale: z.union([z.literal(1.5), z.literal(2), z.literal(4)]).optional().describe('1.5, 2 or 4; leave out to pick from how much the frame enlarges the clip'),
+        download: z.boolean().optional().describe('true only after the person agreed to the one-time 4x model download from Apple'),
+      },
+      examples: [{ args: { clip: 'clip_broll', scale: 2 } }, { args: { clip: 'clip_broll', scale: 4, download: true } }],
+      describe: (a) => `Upscale${a.scale ? ` ${a.scale}x` : ''}${a.download ? ' (downloads the 4x upscaler)' : ''}`,
       run: async (ctx, a) => {
         const { doc, clip, media } = needClip(ctx, a.clip, true);
-        const plan = planUpscale(media, doc.canvas, clip);
-        if (!plan.ok && !(a.scale && plan.code === 'SHARP_ENOUGH')) throw new AgentError(plan.code, plan.reason, plan.code === 'SHARP_ENOUGH' ? 'Pass scale to upscale anyway.' : undefined);
-        const r = await host(ctx, 'upscale')(a.clip, a.scale);
+        const options = ctx.host.upscaleOptions && media.width && media.height ? await host(ctx, 'upscaleOptions')(media.width, media.height) : {};
+        const plan = planUpscale(media, doc.canvas, clip, options, a.scale);
+        if (!plan.ok) throw new AgentError(plan.code, plan.reason, plan.code === 'SHARP_ENOUGH' ? `Pass scale (${(plan.scales ?? []).join(', ')}) to upscale anyway.` : undefined);
+        if (plan.needsModel && !a.download) {
+          const now = plan.scales.filter((s) => s !== 4).pop();
+          throw new AgentError('MODEL_NEEDED', 'The 4x upscaler needs a one-time model download from Apple before it can run.', `Ask the person whether to download it; if they agree, call upscale again with download: true.${now ? ` Or pass scale: ${now} to upscale ${now}x now with nothing to download.` : ''}`);
+        }
+        const r = await host(ctx, 'upscale')(a.clip, plan.scale, { download: !!a.download });
         return { ...r, revision: ctx.revision() };
       },
     }),

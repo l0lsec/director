@@ -68,6 +68,13 @@ export const LIBRARY_METHODS = {
   'posts.update': (l: Library, b: string, id: string, patch: Parameters<Library['posts']['update']>[2]) => l.posts.update(b, id, patch),
   'posts.remove': (l: Library, b: string, id: string) => l.posts.remove(b, id),
   'posts.restore': (l: Library, b: string, id: string) => l.posts.restore(b, id),
+  // Assistant conversations are kept per project (not per brand), and saving one does not refresh library views.
+  'chats.list': (l: Library, projectDir: string) => l.chats.list(projectDir),
+  'chats.get': (l: Library, id: string) => l.chats.get(id),
+  'chats.latest': (l: Library, projectDir: string) => l.chats.latest(projectDir),
+  'chats.save': (l: Library, projectDir: string, input: Parameters<Library['chats']['save']>[1], id?: string) => l.chats.save(projectDir, input, id),
+  'chats.remove': (l: Library, id: string) => l.chats.remove(id),
+  'chats.restore': (l: Library, id: string) => l.chats.restore(id),
 } as const;
 export type LibraryMethod = keyof typeof LIBRARY_METHODS;
 export type LibraryResult<M extends LibraryMethod> = ReturnType<(typeof LIBRARY_METHODS)[M]>;
@@ -145,7 +152,7 @@ export const libraryHandlers = {
     if (!fn) throw Object.assign(new Error(`unknown library method ${method}`), { code: 'INVALID' });
     let r: unknown;
     try { r = fn(library(), ...args); } catch (e) { return mapError(e); }
-    if (!READS.has(method)) libraryChangedEvent();
+    if (!READS.has(method) && !method.startsWith('chats.')) libraryChangedEvent();
     return r;
   },
   'swipe:import': writes(async ({ brandId, paths, folder }: { brandId: string; paths: string[]; folder?: string }) => {

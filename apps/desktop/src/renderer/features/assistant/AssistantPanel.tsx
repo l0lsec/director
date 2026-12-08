@@ -7,7 +7,7 @@ import { setEdit } from '../edit/store';
 import { registerCommands } from '../palette/registry';
 import { openSettings } from '../settings/SettingsModal';
 import { useAgent } from '../agent/store';
-import { useAssistant, send, stop, newChat, type ChatItem } from './session';
+import { useAssistant, send, stop, newChat, openChat, deleteChat, type ChatItem } from './session';
 import './assistant.css';
 
 const SUGGESTIONS = [
@@ -32,6 +32,31 @@ function Item({ it }: { it: ChatItem }) {
   return <li className={`asst-msg ${it.kind}`} data-kind={it.kind} role={it.kind === 'error' ? 'alert' : undefined}>{it.text}</li>;
 }
 
+const when = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+};
+
+/** The project's saved chats, newest first: open one, or delete it (with Undo). */
+function ChatList() {
+  const chats = useAssistant((s) => s.chats);
+  const chatId = useAssistant((s) => s.chatId);
+  if (!chats.length) return <p className="hint asst-chats-empty" data-testid="assistant-chats">No saved chats for this project yet. Each chat is saved after every reply.</p>;
+  return (
+    <ul className="asst-chats scroll" aria-label="Saved chats for this project" data-testid="assistant-chats">
+      {chats.map((c) => (
+        <li key={c.id} className="asst-chat" data-chat={c.id} data-current={c.id === chatId ? '1' : '0'}>
+          <button className="asst-chat-open" onClick={() => void openChat(c.id)} data-testid="assistant-chat-open" aria-current={c.id === chatId ? 'true' : undefined}>
+            <span className="asst-chat-title">{c.title}</span>
+            <span className="hint">{[when(c.updated), `${c.turns} message${c.turns === 1 ? '' : 's'}`, ...(c.costUsd > 0 ? [`$${c.costUsd.toFixed(2)}`] : []), ...(c.id === chatId ? ['open now'] : [])].join(', ')}</span>
+          </button>
+          <button className="mini" onClick={() => void deleteChat(c.id)} data-testid="assistant-chat-delete" aria-label={`Delete the chat "${c.title}"`}>Delete</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A chat with Claude that edits the open project with every agent tool, one undoable change at a time. */
 export function AssistantPanel() {
   const doc = useProject((s) => s.doc);
@@ -41,6 +66,8 @@ export function AssistantPanel() {
   const cost = useAssistant((s) => s.costUsd);
   const draft = useAssistant((s) => s.draft);
   const focusTick = useAssistant((s) => s.focusTick);
+  const showChats = useAssistant((s) => s.showChats);
+  const chatCount = useAssistant((s) => s.chats.length);
   const mode = useAgent((s) => s.status?.mode ?? 'ask');
   const waiting = useAgent((s) => s.queue.some((q) => q.client === 'Assistant'));
   const toast = useShell((s) => s.toast);
@@ -76,9 +103,15 @@ export function AssistantPanel() {
           {mode === 'ask' ? 'Asks before changes' : 'Applies right away'}
         </button>
         <span className="hint" data-testid="assistant-cost">{cost > 0 ? `$${cost.toFixed(2)}` : ''}</span>
-        <button className="mini" onClick={newChat} disabled={busy || !items.length} data-testid="assistant-new">New chat</button>
+        <span className="row" style={{ gap: 6 }}>
+          <button className="mini" onClick={() => useAssistant.setState({ showChats: !showChats })} disabled={busy || !doc} aria-expanded={showChats} data-testid="assistant-chats-toggle"
+            title={busy ? 'Available when Claude has finished' : !doc ? 'Open a project to see its chats' : 'Earlier chats about this project'}>
+            {showChats ? 'Back to chat' : `Chats${chatCount ? ` (${chatCount})` : ''}`}
+          </button>
+          <button className="mini" onClick={newChat} disabled={busy || !items.length} data-testid="assistant-new">New chat</button>
+        </span>
       </div>
-      <ol className="asst-log scroll" ref={list} aria-label="Assistant conversation" aria-live="polite" data-testid="assistant-log">
+      {showChats ? <ChatList /> : <ol className="asst-log scroll" ref={list} aria-label="Assistant conversation" aria-live="polite" data-testid="assistant-log">
         {!items.length && (
           <li className="asst-empty">
             <p className="hint">{doc ? 'Tell Claude what to do with this project, in your own words. It reads the timeline and transcript, makes the edits, and tells you what changed.' : 'Open a project, then tell Claude what to do with it.'}</p>
@@ -92,7 +125,7 @@ export function AssistantPanel() {
         {items.map((it) => <Item key={it.id} it={it} />)}
         {busy && streaming && <li className="asst-msg assistant streaming">{streaming}</li>}
         {busy && !streaming && <li className="asst-msg note">{waiting ? 'Waiting for you to accept or reject the change.' : 'Working...'}</li>}
-      </ol>
+      </ol>}
       <form className="asst-compose" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <textarea
           ref={input}

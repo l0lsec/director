@@ -55,13 +55,13 @@ describe('posts (ship and learn)', () => {
     const old = new DatabaseSync(path);
     // A library at the first schema version, as 0.1.3 left it.
     const fresh = new Library(join(dir, 'tmp.sqlite'), now);
-    const v1 = (fresh.db.db.prepare("SELECT sql FROM sqlite_master WHERE type IN ('table','index') AND name NOT LIKE 'posts%' AND sql IS NOT NULL").all() as Array<{ sql: string }>).map((r) => r.sql);
+    const v1 = (fresh.db.db.prepare("SELECT sql FROM sqlite_master WHERE type IN ('table','index') AND name NOT LIKE 'posts%' AND name NOT LIKE 'chats%' AND sql IS NOT NULL").all() as Array<{ sql: string }>).map((r) => r.sql);
     fresh.close();
     for (const sql of v1) old.exec(sql);
     old.exec("INSERT INTO brands (id, name, created, archived) VALUES ('brand_old', 'Old', '2026-01-01', 0); PRAGMA user_version = 1;");
     old.close();
     const up = new Library(path, now);
-    expect(up.db.version).toBe(2);
+    expect(up.db.version).toBe(3);
     expect(up.brands.list().map((b) => b.id)).toEqual(['brand_old']);
     expect(up.posts.add('brand_old', { title: 'First' }).title).toBe('First');
     up.close();

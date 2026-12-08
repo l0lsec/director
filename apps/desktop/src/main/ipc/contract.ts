@@ -23,6 +23,14 @@ const Id = z.string().min(1).max(64);
 export interface AppInfo { version: string; platform: string; arch: string; sidecars: Record<string, string | null>; userData: string; repoRoot: string | null }
 export interface NativeDevice { id: string; name: string; kind: 'video' | 'audio'; manufacturer?: string; modelId?: string; isContinuity?: boolean; formats?: Array<{ width: number; height: number; maxFps: number; minFps: number }> }
 
+/** What this Mac's upscalers take for one source size (the native check), and whether the 4x model is downloaded. */
+export interface UpscaleLimits {
+  supported: boolean; maxWidth: number; maxHeight: number; minWidth: number; minHeight: number;
+  /** Low-latency factors for the size asked about. */
+  scales: number[];
+  large: { supported: boolean; fits: boolean; model: 'ready' | 'download' | 'downloading' | 'unsupported'; downloaded: number; maxWidth: number; maxHeight: number };
+}
+
 export const channels = {
   'app:info': ch<AppInfo>()(Empty),
   'media:probe': ch<ProbeResult>()(z.object({ path: Path }).strict()),
@@ -114,8 +122,9 @@ export const channels = {
   'video:speakers': ch<{ content: { x: number; y: number; w: number; h: number }; samples: Array<{ t: number; faces: Array<{ x: number; y: number; w: number; h: number; c?: number; m?: number }> }> }>()(z.object({ path: Path, projectDir: Path.optional() }).strict()),
   'video:segment': ch<string>()(z.object({ path: Path, quality: z.enum(['fast', 'balanced', 'accurate']).optional(), projectDir: Path.optional() }).strict()),
   'video:stabilize': ch<{ path: string; probe: ProbeResult }>()(z.object({ path: Path, smoothing: z.number().int().min(1).max(100).optional(), projectDir: Path.optional() }).strict()),
-  'video:upscale': ch<{ path: string; probe: ProbeResult; scale: number }>()(z.object({ path: Path, scale: z.union([z.literal(2), z.literal(1.5)]), projectDir: Path.optional() }).strict()),
-  'video:upscaleLimits': ch<{ supported: boolean; maxWidth: number; maxHeight: number; minWidth: number; minHeight: number }>()(z.object({}).strict()),
+  'video:upscale': ch<{ path: string; probe: ProbeResult; scale: number }>()(z.object({ path: Path, scale: z.union([z.literal(2), z.literal(1.5), z.literal(4)]), projectDir: Path.optional() }).strict()),
+  'video:upscaleLimits': ch<UpscaleLimits>()(z.object({ width: z.number().int().min(1).max(16384).optional(), height: z.number().int().min(1).max(16384).optional() }).strict()),
+  'video:upscaleModel': ch<{ model: 'ready' }>()(Empty),
   'app:permissions': ch<Record<'camera' | 'microphone' | 'screen', 'granted' | 'denied' | 'restricted' | 'not-determined' | 'unknown'>>()(Empty),
   'app:requestPermission': ch<'granted' | 'denied' | 'restricted' | 'not-determined' | 'unknown'>()(z.object({ kind: z.enum(['camera', 'microphone', 'screen']) }).strict()),
   'app:openPrivacySettings': ch<boolean>()(z.object({ kind: z.enum(['camera', 'microphone', 'screen']) }).strict()),

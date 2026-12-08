@@ -57,25 +57,69 @@ export function separateAudioOps(doc: Project, clipId: string, stems: { voice: M
   return { ops: tx.ops, voiceClip: voice.id, restClip: rest.id, voiceLane, restLane };
 }
 
-/** What this Mac's upscaler takes (VideoToolbox low-latency super resolution). */
-export const UPSCALE_LIMITS = { max: 1280, min: 96 };
+/**
+ * What this Mac's upscalers take. The low-latency scaler (1.5x, 2x, sometimes 4x; nothing to download) takes sources
+ * from 96 to 1280 px a side and makes at most 1920 px a side, in whole pixels, so which factors a size gets depends
+ * on the size: 640x360 gets 1.5x and 2x, 1280x720 only 1.5x. The 4x model scaler takes sources up to 1920x1080
+ * (wider than tall, or square) once its model has been downloaded from Apple.
+ */
+export const UPSCALE_LIMITS = { max: 1280, min: 96, maxOut: 1920, large: { maxWidth: 1920, maxHeight: 1080 } };
 
-export type UpscalePlan = { ok: true; scale: 2 | 1.5; width: number; height: number; magnified: number } | { ok: false; code: 'NOT_VIDEO' | 'TOO_LARGE' | 'TOO_SMALL' | 'SHARP_ENOUGH'; reason: string; magnified?: number };
+export type UpscaleModel = 'ready' | 'download' | 'downloading' | 'unsupported';
+
+/** What the native check says about one source size: the low-latency factors, and the 4x model scaler. */
+export interface UpscaleOptions {
+  scales?: number[];
+  large?: { fits: boolean; model: UpscaleModel } | null;
+}
+
+/** The low-latency factors for a source size, by the rule above (the native check is the authority when it answers). */
+export function lowLatencyScales(width: number, height: number, limits = UPSCALE_LIMITS): number[] {
+  if (Math.max(width, height) > limits.max || Math.min(width, height) < limits.min) return [];
+  return [1.5, 2, 4].filter((s) => Number.isInteger(width * s) && Number.isInteger(height * s) && width * s <= limits.maxOut && height * s <= limits.maxOut);
+}
+
+export type UpscalePlan =
+  | { ok: true; scale: number; width: number; height: number; magnified: number; engine: 'fast' | 'model'; needsModel: boolean; scales: number[] }
+  | { ok: false; code: 'NOT_VIDEO' | 'TOO_LARGE' | 'TOO_SMALL' | 'SHARP_ENOUGH' | 'UNSUPPORTED_SCALE'; reason: string; magnified?: number; scales?: number[] };
+
+const x = (s: number) => `${s}x`;
+const list = (xs: number[]) => (xs.length <= 1 ? xs.map(x).join('') : `${xs.slice(0, -1).map(x).join(', ')} or ${x(xs[xs.length - 1]!)}`);
 
 /**
- * Whether a clip's video gains from upscaling in this frame, and by how much: the factor the frame stretches the
- * source by (cover fills, contain fits, times the clip's own scale) decides 2x or 1.5x; at 1.1x or less it is already
- * sharp enough. Sources larger than the upscaler takes are refused with the reason.
+ * Whether a clip's video gains from upscaling in this frame, and by how much. The frame stretches the source by
+ * `magnified` (cover fills, contain fits, times the clip's own scale); the plan takes the smallest factor that leaves
+ * at most a 1.17x stretch (2x from 1.75x, 4x above 2.33x), else the largest there is, and never more than twice what
+ * the frame needs. 4x is always the model scaler
+ * (much sharper than the low-latency 4x), and `needsModel` says its one-time download has not happened. At 1.1x or
+ * less a clip is sharp enough; `want` asks for one factor anyway. Sizes no scaler takes are refused with the reason.
  */
-export function planUpscale(media: Pick<MediaRef, 'kind' | 'width' | 'height' | 'hasVideo'>, canvas: Pick<Canvas, 'width' | 'height'>, clip?: Pick<Clip, 'fit' | 'transform'>, limits = UPSCALE_LIMITS): UpscalePlan {
+export function planUpscale(media: Pick<MediaRef, 'kind' | 'width' | 'height' | 'hasVideo'>, canvas: Pick<Canvas, 'width' | 'height'>, clip?: Pick<Clip, 'fit' | 'transform'>, opts: UpscaleOptions = {}, want?: number): UpscalePlan {
   if (media.kind !== 'video' || !media.width || !media.height) return { ok: false, code: 'NOT_VIDEO', reason: 'Upscaling works on video clips.' };
   const w = media.width, h = media.height;
   const fit = clip?.fit ?? 'cover';
-  const fill = fit === 'contain' ? Math.min(canvas.width / w, canvas.height / h) : fit === 'stretch' ? Math.max(canvas.width / w, canvas.height / h) : Math.max(canvas.width / w, canvas.height / h);
+  const fill = fit === 'contain' ? Math.min(canvas.width / w, canvas.height / h) : Math.max(canvas.width / w, canvas.height / h);
   const magnified = Math.round(fill * Math.max(0.05, clip?.transform.scale.value ?? 1) * 100) / 100;
-  if (Math.max(w, h) > limits.max) return { ok: false, code: 'TOO_LARGE', magnified, reason: `This Mac upscales video up to ${limits.max} px on its longest side; this clip is ${w}x${h}.` };
-  if (Math.min(w, h) < limits.min) return { ok: false, code: 'TOO_SMALL', magnified, reason: `This clip is ${w}x${h}; the upscaler needs at least ${limits.min} px on each side.` };
-  if (magnified <= 1.1) return { ok: false, code: 'SHARP_ENOUGH', magnified, reason: `This clip already has enough pixels for the frame (${w}x${h} shown at ${magnified}x).` };
-  const scale = magnified >= 1.75 ? 2 : 1.5;
-  return { ok: true, scale, width: Math.round(w * scale), height: Math.round(h * scale), magnified };
+  const large = opts.large ?? null;
+  const largeOk = !!large && large.fits && large.model !== 'unsupported';
+  const scales = [...new Set([...(opts.scales ?? lowLatencyScales(w, h)).filter((s) => s !== 4), ...(largeOk ? [4] : [])])].sort((a, b) => a - b);
+  if (!scales.length) {
+    const tooSmall = Math.min(w, h) < UPSCALE_LIMITS.min && !largeOk;
+    if (tooSmall) return { ok: false, code: 'TOO_SMALL', magnified, reason: `This clip is ${w}x${h}; the upscaler needs at least ${UPSCALE_LIMITS.min} px on each side.` };
+    const at4 = large && large.model !== 'unsupported' ? `, or up to ${UPSCALE_LIMITS.large.maxWidth}x${UPSCALE_LIMITS.large.maxHeight} (wider than tall) at 4x` : '';
+    return { ok: false, code: 'TOO_LARGE', magnified, reason: `This Mac upscales video up to ${UPSCALE_LIMITS.max} px on its longest side${at4}; this clip is ${w}x${h}.` };
+  }
+  let scale: number;
+  if (want !== undefined) {
+    if (!scales.includes(want)) return { ok: false, code: 'UNSUPPORTED_SCALE', magnified, scales, reason: `A ${w}x${h} clip can be upscaled ${list(scales)} on this Mac, not ${x(want)}.` };
+    scale = want;
+  } else {
+    if (magnified <= 1.1) return { ok: false, code: 'SHARP_ENOUGH', magnified, scales, reason: `This clip already has enough pixels for the frame (${w}x${h} shown at ${magnified}x).` };
+    // Never more than twice what the frame needs (so 4x from 2x), or a 1080p clip shown at 1.8x would become 8K.
+    const sensible = scales.filter((s) => s <= Math.max(2, magnified * 2));
+    if (!sensible.length) return { ok: false, code: 'TOO_LARGE', magnified, scales, reason: `This Mac upscales video up to ${UPSCALE_LIMITS.max} px on its longest side; at ${w}x${h} only 4x fits, which is more than this frame needs (it shows the clip at ${magnified}x).` };
+    scale = sensible.find((s) => magnified / s <= 1.75 / 1.5 + 1e-9) ?? sensible[sensible.length - 1]!;
+  }
+  const engine = scale === 4 ? 'model' : 'fast';
+  return { ok: true, scale, width: Math.round(w * scale), height: Math.round(h * scale), magnified, engine, needsModel: engine === 'model' && large?.model !== 'ready', scales };
 }

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { runJobOk, runNativeOk, ffmpegProgress } from '../jobs/runner';
+import { runJobOk, runNativeOk, ffmpegProgress, jobEvents } from '../jobs/runner';
+import type { UpscaleLimits } from '../ipc/contract';
 import { requireSidecar } from '../jobs/sidecars';
 import { probeMedia } from '../jobs/probe';
 import { quickHash, cacheDirFor } from '../media/importer';
@@ -59,25 +60,40 @@ export const videoHandlers = {
     }
     return out;
   },
-  /** A sharper copy at 2x or 1.5x (Apple's on-device super resolution); colour from a plain resize. Cached per file and scale. */
-  'video:upscale': async (i: { path: string; scale: 2 | 1.5; projectDir?: string }) => {
+  /**
+   * A sharper copy at 1.5x or 2x (Apple's low-latency super resolution) or 4x (its model scaler, once its model is
+   * downloaded); colour from a plain resize. Cached per file and scale.
+   */
+  'video:upscale': async (i: { path: string; scale: 2 | 1.5 | 4; projectDir?: string }) => {
     const dir = cacheDirFor(mediaCacheRoot(i.projectDir), quickHash(i.path));
     const out = join(dir, `upscaled-${i.scale}x.mov`);
     if (!existsSync(out)) {
+      if (i.scale === 4 && fakeModel() === 'download') throw Object.assign(new Error("The 4x upscaler's model is not on this Mac yet; download it first (one time, from Apple)."), { code: 'JOB_FAILED' });
       const tmp = `${out}.tmp.mov`;
       await runNativeOk({
-        kind: 'upscale', cmd: requireSidecar('director-native'), args: ['upscale', '--file', i.path, '--out', tmp, '--scale', String(i.scale)],
+        kind: 'upscale', cmd: requireSidecar('director-native'), args: ['upscale', '--file', i.path, '--out', tmp, '--scale', String(i.scale), ...(i.scale === 4 ? ['--engine', 'model'] : [])],
         total: 1, parseProgress: (l) => { const m = l.match(/"progress":([\d.]+)/); return m ? Number(m[1]) : null; },
       });
       renameSync(tmp, out);
     }
     return { path: out, probe: await probeMedia(out), scale: i.scale };
   },
-  /** The sizes this Mac's upscaler takes. */
-  'video:upscaleLimits': async () => {
-    const res = await runNativeOk({ kind: 'upscale-check', cmd: requireSidecar('director-native'), args: ['upscale', '--check', '--width', '640', '--height', '360'] });
-    const o = JSON.parse(res.stdout.trim().split('\n').pop() ?? '{}') as { supported?: boolean; maxWidth?: number; maxHeight?: number; minWidth?: number; minHeight?: number };
-    return { supported: !!o.supported, maxWidth: o.maxWidth ?? 0, maxHeight: o.maxHeight ?? 0, minWidth: o.minWidth ?? 0, minHeight: o.minHeight ?? 0 };
+  /** What this Mac's upscalers take for a source of this size (640x360 when left out), and the 4x model's status. */
+  'video:upscaleLimits': async (i: { width?: number; height?: number }): Promise<UpscaleLimits> => {
+    const res = await runNativeOk({ kind: 'upscale-check', cmd: requireSidecar('director-native'), args: ['upscale', '--check', '--width', String(i.width ?? 640), '--height', String(i.height ?? 360)] });
+    const o = JSON.parse(res.stdout.trim().split('\n').pop() ?? '{}') as Partial<Omit<UpscaleLimits, 'large'>> & { large?: Partial<UpscaleLimits['large']> };
+    const l = o.large ?? {};
+    const model = fakeModel() ?? l.model ?? 'unsupported';
+    return {
+      supported: !!o.supported, maxWidth: o.maxWidth ?? 0, maxHeight: o.maxHeight ?? 0, minWidth: o.minWidth ?? 0, minHeight: o.minHeight ?? 0, scales: Array.isArray(o.scales) ? o.scales : [],
+      large: { supported: !!l.supported, fits: !!l.fits, model, downloaded: model === 'ready' ? 1 : fakeModel() ? fake.downloaded : l.downloaded ?? 0, maxWidth: l.maxWidth ?? 0, maxHeight: l.maxHeight ?? 0 },
+    };
+  },
+  /** Download the 4x upscaler's model from Apple (one time). Only the person's click, or an agent they asked, starts it. */
+  'video:upscaleModel': async (): Promise<{ model: 'ready' }> => {
+    if (fakeModel()) return fakeDownload();
+    await runNativeOk({ kind: 'upscale-model', cmd: requireSidecar('director-native'), args: ['upscale', '--download-model'], total: 1, parseProgress: (l) => { const m = l.match(/"progress":([\d.]+)/); return m ? Number(m[1]) : null; } });
+    return { model: 'ready' };
   },
   /** Two-pass vidstab stabilization into a new file. */
   'video:stabilize': async (i: { path: string; smoothing?: number; projectDir?: string }) => {
@@ -94,3 +110,22 @@ export const videoHandlers = {
     return { path: out, probe: await probeMedia(out) };
   },
 };
+
+// Test runs on a Mac that already has the 4x model can still walk the download flow: DIRECTOR_FAKE_UPSCALE_MODEL=download
+// (with DIRECTOR_TEST=1) reports the model as missing until video:upscaleModel runs a short stand-in download that
+// reports progress like the real one. Upscaling itself always runs the real native scaler.
+const fake = { model: process.env.DIRECTOR_TEST === '1' && process.env.DIRECTOR_FAKE_UPSCALE_MODEL === 'download' ? ('download' as const) : null as 'download' | 'downloading' | 'ready' | null, downloaded: 0 };
+function fakeModel(): 'download' | 'downloading' | null { return fake.model === 'download' || fake.model === 'downloading' ? fake.model : null; }
+async function fakeDownload(): Promise<{ model: 'ready' }> {
+  const id = `fake-model-${Date.now()}`;
+  fake.model = 'downloading';
+  jobEvents.emit('start', { id, kind: 'upscale-model' });
+  for (let i = 1; i <= 10; i++) {
+    await new Promise((r) => setTimeout(r, 120));
+    fake.downloaded = i / 10;
+    jobEvents.emit('progress', { id, kind: 'upscale-model', units: i / 10, ratio: i / 10 });
+  }
+  fake.model = 'ready';
+  jobEvents.emit('done', { id, kind: 'upscale-model', code: 0, cancelled: false });
+  return { model: 'ready' };
+}

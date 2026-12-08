@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { RAMP_PRESETS, setRampOps, freezeFrameOps, reverseOps, pipOps, reframeKeyframes, uid, findClip, clipEnd, planUpscale, type Clip, type PipLayout } from '@director/engine';
+import { useEffect, useState } from 'react';
+import { RAMP_PRESETS, setRampOps, freezeFrameOps, reverseOps, pipOps, reframeKeyframes, uid, findClip, clipEnd, planUpscale, type Clip, type MediaRef, type PipLayout } from '@director/engine';
 import { useProject } from '../../project/store';
 import { getEdit } from '../store';
 import { invoke } from '../../../shell/bridge';
@@ -7,6 +7,7 @@ import { useShell } from '../../../shell/store';
 import { reportError } from '../../../shell/errors';
 import { registerEditExtensions } from '../inspector/extensions';
 import { patchClip } from '../inspector/Inspector';
+import { upscaleClip, useUpscale, wantOptions } from './upscale';
 import { registerCommands } from '../../palette/registry';
 
 const apply = (ops: Parameters<ReturnType<typeof useProject.getState>['apply']>[0], label: string) => useProject.getState().apply(ops, label);
@@ -38,27 +39,42 @@ export async function stabilize(clip: Clip, smoothing = 15): Promise<boolean> {
   return apply([...(doc.media[media.id] ? [] : [{ op: 'addMedia' as const, media }]), { op: 'updateClip', id: clip.id, patch: { mediaId: media.id } }], 'Stabilize');
 }
 
-export interface UpscaleReport { scale: number; width: number; height: number; from: string }
+export { upscaleClip, type UpscaleReport } from './upscale';
 
-/** Swap a video clip to a sharper upscaled copy (2x or 1.5x, picked from how much the frame enlarges it). One undo step. */
-export async function upscaleClip(clipId: string, scale?: 2 | 1.5): Promise<UpscaleReport> {
-  const doc = useProject.getState().doc!;
-  const clip = findClip(doc, clipId)?.clip;
-  if (!clip || !clip.mediaId) throw Object.assign(new Error('Pick a video clip to upscale.'), { code: 'NOT_FOUND' });
-  const m = mediaOf(clip);
-  const plan = planUpscale(m, doc.canvas, clip);
-  if (!plan.ok && !(scale && plan.code === 'SHARP_ENOUGH')) throw Object.assign(new Error(plan.reason), { code: plan.code });
-  const s = scale ?? (plan.ok ? plan.scale : 2);
-  useShell.getState().toast(`Upscaling ${m.width}x${m.height} to ${Math.round(m.width! * s)}x${Math.round(m.height! * s)} on this Mac`, 'info');
-  const res = await invoke('video:upscale', { path: m.path, scale: s, projectDir: dir() });
-  const [imp] = await invoke('media:import', { paths: [res.path], projectDir: dir(), role: m.role });
-  if (!imp?.ok) throw Object.assign(new Error(imp?.error ?? 'the upscaled copy could not be added'), { code: 'JOB_FAILED' });
-  const cur = useProject.getState().doc!;
-  const media = { ...imp.media, name: `${m.name} (upscaled ${s}x)` };
-  const ok = apply([...(cur.media[media.id] ? [] : [{ op: 'addMedia' as const, media }]), { op: 'updateClip', id: clip.id, patch: { mediaId: media.id } }], `Upscale ${s}x`);
-  if (!ok) throw Object.assign(new Error('The timeline changed while upscaling; nothing was swapped. Try again.'), { code: 'CONFLICT' });
-  useShell.getState().toast(`Upscaled to ${media.width}x${media.height}. The clip now uses the sharper copy.`, 'ok', { action: { label: 'Undo', run: () => useProject.getState().undo() } });
-  return { scale: s, width: media.width ?? 0, height: media.height ?? 0, from: `${m.width}x${m.height}` };
+const pct = (r: number | null) => `${Math.round((r ?? 0) * 100)}%`;
+
+/**
+ * Upscale for one clip: the factor the frame calls for, disabled with the reason when no upscaler takes it. 4x needs a
+ * one-time model download from Apple; the button says so and does both, and a quieter button offers 2x (or 1.5x) now.
+ */
+function UpscaleButtons({ clip, media, busy, run }: { clip: Clip; media: MediaRef; busy: string; run: (label: string, fn: () => Promise<unknown>, what: string) => void }) {
+  const doc = useProject((s) => s.doc)!;
+  const k = media.width && media.height ? `${media.width}x${media.height}` : '';
+  const options = useUpscale((s) => (k ? s.options[k] : undefined));
+  const download = useUpscale((s) => s.download);
+  const progress = useUpscale((s) => s.progress);
+  // Asked again whenever the answers were cleared (after the 4x download).
+  const missing = options === undefined;
+  useEffect(() => { if (media.width && media.height) wantOptions(media.width, media.height); }, [media.width, media.height, missing]);
+  if (media.kind !== 'video') return null;
+  const working = busy === 'up';
+  if (working) return <button className="mini" disabled data-testid="upscale">{download != null ? `Downloading upscaler ${pct(download)}` : `Upscaling ${pct(progress)}`}</button>;
+  if (!options) return <button className="mini" disabled data-testid="upscale" title="Checking what this Mac's upscaler takes">Upscale</button>;
+  const plan = planUpscale(media, doc.canvas, clip, options);
+  if (!plan.ok) return <button className="mini" disabled data-testid="upscale" title={plan.reason}>Upscale</button>;
+  const label = plan.needsModel ? 'Download and upscale 4x' : `Upscale ${plan.scale}x`;
+  const title = plan.needsModel
+    ? `4x needs a one-time download from Apple, then makes a sharper ${plan.width}x${plan.height} copy (shown at ${plan.magnified}x in this frame)`
+    : `A sharper ${plan.width}x${plan.height} copy (shown at ${plan.magnified}x in this frame)`;
+  const now = plan.needsModel ? plan.scales.filter((s) => s !== 4).pop() : undefined;
+  return (
+    <>
+      <button className="mini" disabled={!!busy} data-testid="upscale" data-scale={plan.scale} data-needs-model={plan.needsModel ? '1' : '0'} title={title}
+        onClick={() => run('up', () => upscaleClip(clip.id, plan.scale, { download: plan.needsModel }), 'Upscale')}>{label}</button>
+      {now && <button className="mini" disabled={!!busy} data-testid="upscale-now" title={`No download: a ${Math.round(media.width! * now)}x${Math.round(media.height! * now)} copy now`}
+        onClick={() => run('up', () => upscaleClip(clip.id, now), 'Upscale')}>{`Upscale ${now}x now`}</button>}
+    </>
+  );
 }
 
 function Tools({ clip }: { clip: Clip }) {
@@ -69,7 +85,6 @@ function Tools({ clip }: { clip: Clip }) {
   };
   const doc = useProject((s) => s.doc)!;
   const media = clip.mediaId ? doc.media[clip.mediaId] : undefined;
-  const up = media ? planUpscale(media, doc.canvas, clip) : null;
   const ramp = clip.speed.kind === 'ramp' ? Object.entries(RAMP_PRESETS).find(([, p]) => JSON.stringify(p.points) === JSON.stringify((clip.speed as { points: unknown }).points))?.[0] ?? 'custom' : '';
   return (
     <div className="col" style={{ gap: 6 }}>
@@ -92,7 +107,7 @@ function Tools({ clip }: { clip: Clip }) {
         <button className="mini" disabled={!!busy} onClick={() => run('bg', () => removeBackground(clip), 'Remove background')}>{busy === 'bg' ? 'Segmenting' : clip.effects.some((e) => e.type === 'matte') ? 'Background removed' : 'Remove background'}</button>
         <button className="mini" disabled={!!busy} onClick={() => run('stab', () => stabilize(clip), 'Stabilize')}>{busy === 'stab' ? 'Stabilizing' : 'Stabilize'}</button>
         <button className="mini" disabled={!!busy} title="Cut to whoever is talking: close shots, side by side for quick exchanges" onClick={() => run('speakers', () => runSpeakerLayout(clip.id), 'Speaker layout')}>{busy === 'speakers' ? 'Finding speakers' : 'Speaker layout'}</button>
-        {up && <button className="mini" disabled={!!busy || !up.ok} data-testid="upscale" title={up.ok ? `A sharper ${up.width}x${up.height} copy (shown at ${up.magnified}x in this frame)` : up.reason} onClick={() => run('up', () => upscaleClip(clip.id), 'Upscale')}>{busy === 'up' ? 'Upscaling' : up.ok ? `Upscale ${up.scale}x` : 'Upscale'}</button>}
+        {media && <UpscaleButtons clip={clip} media={media} busy={busy} run={run} />}
       </div>
     </div>
   );
@@ -115,7 +130,14 @@ registerEditExtensions({ video: (clip) => <Tools clip={clip} /> });
 registerCommands([
   { id: 'edit.freeze', title: 'Freeze frame', group: 'Edit', description: 'Hold the frame at the playhead for 1 s', run: () => { const d = useProject.getState().doc; const id = getEdit().selection[0]; if (d && id) apply(freezeFrameOps(d, id, getEdit().t), 'Freeze frame'); } },
   { id: 'edit.speakerLayout', title: 'Speaker layout', group: 'Edit', description: 'Cut to whoever is talking in the selected interview clip (from the playhead)', run: () => { const id = getEdit().selection[0]; if (id) void runSpeakerLayout(id); } },
-  { id: 'edit.upscale', title: 'Upscale clip', group: 'Edit', description: 'A sharper 2x or 1.5x copy of the selected low-resolution video, made on this Mac', run: () => { const id = getEdit().selection[0]; if (!id) { useShell.getState().toast('Select a video clip to upscale first.', 'info'); return; } void upscaleClip(id).catch((e) => reportError(e, 'Upscale', () => upscaleClip(id))); } },
+  { id: 'edit.upscale', title: 'Upscale clip', group: 'Edit', description: 'A sharper 1.5x, 2x or 4x copy of the selected low-resolution video, made on this Mac', run: () => {
+    const id = getEdit().selection[0];
+    if (!id) { useShell.getState().toast('Select a video clip to upscale first.', 'info'); return; }
+    const withDownload = () => upscaleClip(id, undefined, { download: true }).catch((e) => reportError(e, 'Upscale', withDownload));
+    void upscaleClip(id).catch((e) => ((e as { code?: string }).code === 'MODEL_NEEDED'
+      ? useShell.getState().toast(`${(e as Error).message} It makes the sharpest copy.`, 'info', { action: { label: 'Download and upscale', run: withDownload } })
+      : reportError(e, 'Upscale', () => upscaleClip(id))));
+  } },
   { id: 'edit.reverse', title: 'Reverse clip', group: 'Edit', description: 'Play the selected clip backwards', run: () => { const d = useProject.getState().doc; const id = getEdit().selection[0]; if (d && id) apply(reverseOps(d, id), 'Reverse'); } },
 ]);
 (globalThis as Record<string, unknown>).__directorVideoTools = { autoReframe, removeBackground, stabilize, upscaleClip };

@@ -17,7 +17,7 @@ Settings shows the exact snippet with your token. The token is private: anyone w
 
 ## The assistant inside Director
 
-Director also has its own chat: the **Assistant** panel in the Edit workspace (Cmd+J). Type what you want in your own words and Claude works through it with this same catalog, using your API key from Settings. It needs no connection setup, follows the same Ask and Auto modes, and labels its changes "Assistant" so the Agent panel can revert them.
+Director also has its own chat: the **Assistant** panel in the Edit workspace (Cmd+J). Type what you want in your own words and Claude works through it with this same catalog, using your API key from Settings. It needs no connection setup, follows the same Ask and Auto modes, and labels its changes "Assistant" so the Agent panel can revert them. Each project keeps its chats: a chat is saved on this Mac after every reply, the project's last chat comes back when the project opens again, and Chats lists the earlier ones to reopen or delete.
 
 Inside the app only text reaches Anthropic: your messages, the transcript and what the tools report. File paths are replaced with `[path]`, media file names lose their extension, and the tools that return pictures or need file paths (`render_frame`, `render_contact_sheet`, `import_media`, `browse_files`) are left out. An assistant connected over MCP runs on your side of the connection, so it can use every tool.
 
@@ -70,7 +70,7 @@ Motion graphics (add_motion): `stat` (a big number that counts up, with a line u
 
 Motion graphic ideas (suggest_motion): numbers worth counting, "first, second, third", "then ... then" steps and labelled numbers in the transcript become stats, lists, flows and bar charts, each with the add_motion arguments that place it where it is said.
 
-Sound and picture on this Mac: separate_audio splits a clip's sound into the voice (Voice lane) and the music and background (Music lane); upscale swaps a low-resolution video clip to a sharper 2x or 1.5x copy (sources up to 1280 px).
+Sound and picture on this Mac: separate_audio splits a clip's sound into the voice (Voice lane) and the music and background (Music lane); upscale swaps a low-resolution video clip to a sharper 1.5x, 2x or 4x copy. 1.5x and 2x need nothing extra (sources up to 1280 px); 4x is the sharpest (sources up to 1920x1080) and needs a one-time model download from Apple, so upscale returns MODEL_NEEDED until the person agrees and you pass download: true.
 
 Ship and learn: log_post_results records how each posted short did; with 5 or more posts with views, get_post_results shows what the audience watched and find_moments adds a "Your audience" part to each score, naming the posts most like it.
 
@@ -1554,16 +1554,18 @@ Example: `{"clip":"clip_broll"}`
 
 ### `upscale`: Upscale a video clip
 
-Swap a low-resolution video clip to a sharper copy made on this Mac (Apple super resolution, 2x or 1.5x). Without scale it picks 2x when the frame enlarges the clip 1.75x or more, else 1.5x, and refuses clips that already have enough pixels or are larger than the upscaler takes (1280 px on the longest side). One undo step.
+Swap a low-resolution video clip to a sharper copy made on this Mac (Apple super resolution: 1.5x, 2x or 4x). Without scale it takes the smallest factor that leaves the frame stretching the clip at most about 1.17x (2x from 1.75x, 4x above 2.33x), within what this Mac takes for the clip's size, and refuses clips that already have enough pixels or that no upscaler takes. 4x is the sharpest and needs a one-time model download from Apple: without download it fails with MODEL_NEEDED, so ask the person before passing download: true. One undo step.
 
 *Acts in the app or writes files (asks first in Ask mode).*
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
 | `clip` | string | yes | Clip id (from get_timeline) |
-| `scale` | 2 or 1.5 |  | 2 or 1.5; leave out to pick from how much the frame enlarges the clip |
+| `scale` | 1.5 or 2 or 4 |  | 1.5, 2 or 4; leave out to pick from how much the frame enlarges the clip |
+| `download` | boolean |  | true only after the person agreed to the one-time 4x model download from Apple |
 
-Example: `{"clip":"clip_broll"}`
+Example: `{"clip":"clip_broll","scale":2}`
+Example: `{"clip":"clip_broll","scale":4,"download":true}`
 
 ## Seeing the edit
 

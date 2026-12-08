@@ -1,4 +1,4 @@
-import type { MediaRef, Project, Template } from '@director/engine';
+import type { MediaRef, Project, Template, UpscaleOptions } from '@director/engine';
 import type { ShortReport, ShortSpec } from './shorts';
 
 export interface BrowsedFile { name: string; path: string; rel: string; type: 'dir' | 'video' | 'audio' | 'image'; size: number; mtimeMs: number }
@@ -32,8 +32,13 @@ export interface AgentHost {
   stabilize(clipId: string, smoothing?: number): Promise<boolean>;
   /** Split a clip's sound into the voice (Voice lane) and the rest (Music lane at restDb), muting the clip's own sound. */
   separateAudio?(clipId: string, opts: { restDb?: number }): Promise<{ voiceClip: string; restClip: string; restDb: number; seconds: number }>;
-  /** Swap a video clip to a sharper upscaled copy; scale is picked from the frame when left out. */
-  upscale?(clipId: string, scale?: 2 | 1.5): Promise<{ scale: number; width: number; height: number; from: string }>;
+  /**
+   * Swap a video clip to a sharper upscaled copy; scale is picked from the frame when left out. 4x needs a one-time
+   * model download, which happens only with `download` (the person agreed); otherwise it fails with MODEL_NEEDED.
+   */
+  upscale?(clipId: string, scale?: number, opts?: { download?: boolean }): Promise<{ scale: number; width: number; height: number; from: string; downloaded?: boolean }>;
+  /** What this Mac's upscalers take for a source of this size, and whether the 4x model is downloaded. */
+  upscaleOptions?(width: number, height: number): Promise<UpscaleOptions>;
 
   renderFrame(tUs: number, width: number): Promise<{ png: Uint8Array; width: number; height: number }>;
   contactSheet(timesUs: number[], width: number, columns: number): Promise<{ png: Uint8Array; width: number; height: number }>;

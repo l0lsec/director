@@ -11,6 +11,7 @@ import { seek, togglePlay, pause as pausePlayer, getPlayer } from '../edit/playe
 import { ensureTranscripts } from '../edit/transcript/transcripts';
 import { processClipAudio, addBeatMarkers, separateClipAudio } from '../edit/audio/audioTools';
 import { autoReframe, removeBackground, stabilize, upscaleClip } from '../edit/advanced/VideoTools';
+import { upscaleOptions } from '../edit/advanced/upscale';
 import { enqueueExport, cancelExport, useExports } from '../export/queue';
 import { exportPath, exportFileStem as safeName } from '../export/paths';
 import { makeShorts } from '../edit/shorts/shorts';
@@ -154,7 +155,8 @@ function makeHost(client: string): AgentHost {
     removeBackground: (id) => tagged(client, () => removeBackground(findClip(doc()!, id)!.clip)),
     stabilize: (id, s) => tagged(client, () => stabilize(findClip(doc()!, id)!.clip, s)),
     separateAudio: (id, o) => tagged(client, () => separateClipAudio(id, o)),
-    upscale: (id, s) => tagged(client, () => upscaleClip(id, s)),
+    upscale: (id, s, o) => tagged(client, () => upscaleClip(id, s, o)),
+    upscaleOptions: (w, h) => upscaleOptions(w, h),
     makeShorts: (specs, o) => makeShorts(specs, o),
     renderFrame: renderPng,
     contactSheet,
