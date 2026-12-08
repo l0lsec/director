@@ -101,7 +101,7 @@ describe('metadata', () => {
     const path = join(dir, 'library.sqlite');
     lib.close();
     const again = new Library(path);
-    expect(again.db.version).toBe(1);
+    expect(again.db.version).toBe(2);
     expect(again.swipe.get(b.id, r!.id)).toMatchObject({ views: 42, notes: 'great pacing', tags: ['pacing'] });
     again.close();
   });

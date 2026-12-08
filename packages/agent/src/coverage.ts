@@ -12,7 +12,7 @@ export const ENGINE_COVERAGE: Record<string, string> = {
   deleteClipsOps: 'delete_clips', moveClipOps: 'move_clip', trimOps: 'trim_clip', slipOps: 'slip_clip', rollOps: 'roll_edit',
   insertClipOps: 'add_clip', setSpeedOps: 'set_speed', detachAudioOps: 'detach_audio', duplicateClipOps: 'duplicate_clip',
   setRampOps: 'set_speed', freezeFrameOps: 'freeze_frame', reverseOps: 'set_clip', pipOps: 'set_layout', speakerLayoutOps: 'speaker_layout', applyTemplateOps: 'apply_template',
-  applyOps: 'apply_ops', parseOps: 'apply_ops', takeToOps: 'add_take',
+  applyOps: 'apply_ops', parseOps: 'apply_ops', takeToOps: 'add_take', separateAudioOps: 'separate_audio',
 };
 
 /** Every primitive op in the project format and a named tool that produces it (apply_ops reaches all of them too). */
@@ -72,6 +72,8 @@ export const COMMAND_COVERAGE: Record<string, Coverage> = {
   'edit.freeze': { tool: 'freeze_frame' },
   'edit.reverse': { tool: 'set_clip', note: 'reverse:true' },
   'edit.speakerLayout': { tool: 'speaker_layout' },
+  'edit.upscale': { tool: 'upscale' },
+  'edit.separateAudio': { tool: 'separate_audio' },
   'edit.makeReel': { tool: 'make_reel' },
   'edit.shorts': { tool: 'make_shorts', note: 'find_moments suggests the stretches; make_shorts makes them' },
   'project.new': { tool: 'create_project' },

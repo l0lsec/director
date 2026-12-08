@@ -1,4 +1,4 @@
-import { uid, laneOfKind, type Clip, type MediaRef, type Op } from '@director/engine';
+import { uid, laneOfKind, separateAudioOps, findClip, formatDuration, type Clip, type MediaRef, type Op } from '@director/engine';
 import { useProject } from '../../project/store';
 import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
@@ -27,6 +27,35 @@ export async function processClipAudio(clip: Clip, opts: { denoise?: boolean; en
     ops.push({ op: 'addClip', laneId: voice.id, clip: { ...clip, id: uid('clip'), mediaId: media.id, linkGroup: link, effects: [], audio: { ...clip.audio!, muted: false } } });
   }
   return useProject.getState().apply(ops, opts.denoise ? 'Clean up voice' : 'Enhance voice');
+}
+
+export interface SeparateReport { voiceClip: string; restClip: string; restDb: number; seconds: number }
+
+/**
+ * Split a clip's sound into its voice and everything else (music, room, effects) on this Mac: the voice goes on a
+ * Voice lane and the rest on a Music lane at restDb, in sync and linked, and the clip's own sound is muted. One undo step.
+ */
+export async function separateClipAudio(clipId: string, opts: { restDb?: number } = {}): Promise<SeparateReport> {
+  const doc = useProject.getState().doc;
+  const loc = doc && findClip(doc, clipId);
+  if (!doc || !loc || !loc.clip.mediaId) throw Object.assign(new Error('Pick a video or audio clip to separate.'), { code: 'NOT_FOUND' });
+  const src = doc.media[loc.clip.mediaId]!;
+  if (!src.hasAudio) throw Object.assign(new Error('That clip has no sound to separate.'), { code: 'NO_AUDIO' });
+  const dir = useProject.getState().dir ?? undefined;
+  useShell.getState().toast('Separating the voice from the music (on this Mac)', 'info');
+  const res = await invoke('audio:separate', { path: src.path, projectDir: dir });
+  const [v, r] = await invoke('media:import', { paths: [res.voice.path, res.rest.path], projectDir: dir, role: 'mic' });
+  const bad = [v, r].find((x) => !x?.ok);
+  if (bad || !v?.ok || !r?.ok) throw Object.assign(new Error(bad && !bad.ok ? bad.error : 'the separated sound could not be added'), { code: 'JOB_FAILED' });
+  const voice: MediaRef = { ...v.media, role: 'mic', name: `${src.name} (voice)` };
+  const rest: MediaRef = { ...r.media, role: 'music', name: `${src.name} (music and background)` };
+  const cur = useProject.getState().doc!;
+  const restDb = opts.restDb ?? -12;
+  const plan = separateAudioOps(cur, clipId, { voice, rest }, { restDb });
+  if (!useProject.getState().apply(plan.ops, 'Separate voice and music')) throw Object.assign(new Error('The timeline changed while separating; nothing was added. Try again.'), { code: 'CONFLICT' });
+  const at = formatDuration(loc.clip.start);
+  useShell.getState().toast(`Separated the clip at ${at}: its voice is on a Voice lane, the music and background on a Music lane at ${restDb} dB, and the clip's own sound is muted. Set the music level on its clip.`, 'ok', { action: { label: 'Undo', run: () => useProject.getState().undo() } });
+  return { voiceClip: plan.voiceClip, restClip: plan.restClip, restDb, seconds: res.voice.probe.durationUs / 1e6 };
 }
 
 /** Beat markers for a music clip, mapped from source time to the timeline. */

@@ -1,8 +1,8 @@
 import {
-  applyOps, clipEnd, defaultText, laneOfKind, newClip, reframeKeyframes, rippleDeleteRangesOps, timelineDuration, uid, validateProject, SPEAKER_LANE,
+  applyOps, clipEnd, defaultText, laneOfKind, newClip, reframeKeyframes, rippleDeleteRangesOps, speakerLayoutOps, timelineDuration, uid, validateProject, SPEAKER_LANE,
   type FaceSample, type Op, type Project,
 } from '@director/engine';
-import { DEFAULT_CAPTIONS, SAFE_ZONES, timelineWords } from '@director/analysis';
+import { DEFAULT_CAPTIONS, SAFE_ZONES, timelineWords, analyzeSpeakers, planSpeakerShots, frameShots, type MouthSample, type Rect, type SpeakerAnalysis } from '@director/analysis';
 import { AgentError } from './core';
 import { planMakeReel } from './makereel';
 
@@ -15,6 +15,11 @@ export interface ShortOptions {
   hookTitle?: boolean;
   /** Face tracks per media id (from the face tracker), to keep the speaker centred in the vertical frame. */
   faces?: Record<string, FaceSample[]>;
+  /**
+   * Lip-movement tracks per media id (the speaker tracker), for footage with two or more people: each AutoCut piece
+   * then cuts to whoever is talking, with everyone stacked top and bottom in quick exchanges, instead of following one face.
+   */
+  speakers?: Record<string, { content?: Rect; samples: MouthSample[] }>;
   /** 1-based number of this short among those made from the same recording. */
   index?: number;
   name?: string;
@@ -37,6 +42,12 @@ export interface ShortReport {
   centered: number;
   /** Speaker-layout shots left out (they were framed for the wide picture). */
   speakerShotsDropped: number;
+  /** Camera clips laid out by who is talking (two or more people), and the shots made for them. */
+  speakerLayouts: number;
+  speakerShots: number;
+  /** Shots of one person, and of everyone stacked. */
+  closeShots: number;
+  stackedShots: number;
   words: number;
 }
 
@@ -91,12 +102,76 @@ export function planShort(source: Project, spec: ShortSpec, opts: ShortOptions =
   if (reel) tx(reel.ops);
   else if (doc.canvas.width !== 1080 || doc.canvas.height !== 1920) tx([{ op: 'setCanvas', patch: { width: 1080, height: 1920 } }]);
 
-  // 5. Keep the speaker in frame: wide camera clips with their default framing follow the face, or stay centred.
-  let reframed = 0, centered = 0;
+  // 5. Keep the speaker in frame. Footage with two or more people cuts to whoever is talking, piece by piece (shots
+  // on Speakers lanes over the clip, everyone stacked in quick exchanges); one person is followed by the face tracker;
+  // with neither the picture stays centred.
+  let reframed = 0, centered = 0, speakerLayouts = 0, closeShots = 0, stackedShots = 0;
   const canvas = doc.canvas;
+  // The words in each camera piece's own source time: the camera's transcript, or what is said on the timeline
+  // (a separate mic) mapped onto the piece, so a muted camera with its sound on another lane works too.
+  const spoken = timelineWords(doc);
+  const cameraPieces = doc.lanes.filter((l) => l.kind === 'camera' && !l.name.startsWith(SPEAKER_LANE)).flatMap((l) => l.clips);
+  const wordsIn = (c: Project['lanes'][number]['clips'][number]) => {
+    const own = doc.transcript?.find((t) => t.mediaId === c.mediaId)?.words;
+    if (own?.length && !c.audio?.muted) return own.filter((w) => w.end > c.in && w.start < c.out);
+    const end = clipEnd(c);
+    return spoken.filter((w) => w.end > c.start && w.start < end).map((w) => ({ text: w.text, start: c.in + (w.start - c.start), end: c.in + (w.end - c.start) }));
+  };
+  const analyses = new Map<string, SpeakerAnalysis | null>();
+  const analysisOf = (mediaId: string): SpeakerAnalysis | null => {
+    if (analyses.has(mediaId)) return analyses.get(mediaId)!;
+    const tr = opts.speakers?.[mediaId];
+    const words = cameraPieces.filter((c) => c.mediaId === mediaId).flatMap(wordsIn).sort((a, b) => a.start - b.start);
+    const a = tr?.samples.length && words.length ? analyzeSpeakers(tr.samples, words, { content: tr.content }) : null;
+    const usable = a && a.panels.length >= 2 && a.faces.filter(Boolean).length >= 2 ? a : null;
+    analyses.set(mediaId, usable);
+    return usable;
+  };
+  // One shot plan per camera file over the whole moment (AutoCut pieces are sentence-sized, too short to plan alone),
+  // sliced into each piece; a sliver under 0.6 s left by a cut joins the shot next to it rather than flashing.
+  type Shot = ReturnType<typeof frameShots>[number];
+  const plans = new Map<string, Shot[]>();
+  const planFor = (mediaId: string, a: SpeakerAnalysis): Shot[] => {
+    if (plans.has(mediaId)) return plans.get(mediaId)!;
+    const pieces = cameraPieces.filter((c) => c.mediaId === mediaId);
+    const from = Math.min(...pieces.map((c) => c.in)), to = Math.max(...pieces.map((c) => c.out));
+    const words = pieces.flatMap(wordsIn).sort((x, y) => x.start - y.start);
+    const plan = frameShots(planSpeakerShots(a, words, from, to, { minShot: 2.5, maxShot: 7, punchIn: 0.12, splitOnExchange: true, reactionEvery: 0 }), opts.speakers![mediaId]!.samples, a);
+    plans.set(mediaId, plan);
+    return plan;
+  };
+  const slice = (plan: Shot[], a: number, b: number): Shot[] => {
+    const cut = plan.filter((x) => x.end > a && x.start < b).map((x) => ({ ...x, start: Math.max(a, x.start), end: Math.min(b, x.end) }));
+    for (let i = 0; i < cut.length; i++) {
+      if (cut.length < 2 || cut[i]!.end - cut[i]!.start >= 600_000) continue;
+      const j = i > 0 ? i - 1 : i + 1;
+      cut[j] = { ...cut[j]!, start: Math.min(cut[j]!.start, cut[i]!.start), end: Math.max(cut[j]!.end, cut[i]!.end) };
+      cut.splice(i, 1); i--;
+    }
+    return cut;
+  };
+  const laidOut = new Set<string>();
+  for (const lane of doc.lanes.filter((l) => l.kind === 'camera' && !l.name.startsWith(SPEAKER_LANE))) {
+    for (const c of [...lane.clips]) {
+      const m = c.kind === 'media' && c.mediaId ? doc.media[c.mediaId] : undefined;
+      if (!m || m.kind !== 'video' || !m.width || !m.height || c.speed.kind !== 'constant' || c.speed.rate !== 1 || c.reverse) continue;
+      const a = analysisOf(m.id);
+      if (!a) continue;
+      const shots = slice(planFor(m.id, a), c.in, c.out);
+      const r = speakerLayoutOps(doc, c.id, { panels: a.panels, faces: a.faces, shots, stack: 'rows' });
+      if (!r.clips) continue;
+      tx(r.ops);
+      laidOut.add(c.id);
+      speakerLayouts++;
+      closeShots += shots.filter((x) => x.kind === 'solo').length;
+      stackedShots += shots.filter((x) => x.kind === 'all').length;
+    }
+  }
+  const speakerShots = doc.lanes.filter((l) => l.name.startsWith(SPEAKER_LANE)).reduce((n, l) => n + l.clips.length, 0);
   const reframeOps: Op[] = [];
-  for (const lane of doc.lanes.filter((l) => l.kind === 'camera' || l.kind === 'screen')) {
+  for (const lane of doc.lanes.filter((l) => (l.kind === 'camera' || l.kind === 'screen') && !l.name.startsWith(SPEAKER_LANE))) {
     for (const c of lane.clips) {
+      if (laidOut.has(c.id)) continue;
       const m = c.kind === 'media' && c.mediaId ? doc.media[c.mediaId] : undefined;
       if (!m || m.kind !== 'video' || !m.width || !m.height) continue;
       const t = c.transform;
@@ -142,7 +217,8 @@ export function planShort(source: Project, spec: ShortSpec, opts: ShortOptions =
     doc,
     report: {
       name, title, sourceStart: start, sourceEnd: end, durationUs: timelineDuration(doc), removedUs: reel?.report.removedUs ?? 0, autoCuts: reel?.report.autoCuts ?? 0,
-      captions: reel?.report.captions ?? 0, zooms: reel?.report.zooms ?? 0, reframed, centered, speakerShotsDropped: speakerClips.length, words: timelineWords(doc).length,
+      captions: reel?.report.captions ?? 0, zooms: reel?.report.zooms ?? 0, reframed, centered, speakerShotsDropped: speakerClips.length,
+      speakerLayouts, speakerShots, closeShots, stackedShots, words: timelineWords(doc).length,
     },
   };
 }

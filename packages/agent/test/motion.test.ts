@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { findClip, validateProject, type MotionSpec } from '@director/engine';
 import { callTool } from '../src';
-import { makeCtx, type TestCtx } from './fixture';
+import { makeCtx, buildFixture, type TestCtx } from './fixture';
+import { ASSISTANT_SYSTEM } from '@director/ai';
 
 const S = 1_000_000;
 async function ok(ctx: TestCtx, name: string, args: Record<string, unknown>) {
@@ -92,5 +93,48 @@ describe('update_motion and the read tools', () => {
     expect(full.clip.motionSpec.type).toBe('stat');
     const caps = await ok(ctx, 'get_capabilities', { topic: 'motionGraphics' }) as { motionGraphics: Array<{ type: string }> };
     expect(caps.motionGraphics.map((g) => g.type)).toEqual(['stat', 'list', 'title', 'bars', 'flow']);
+  });
+});
+
+describe('suggest_motion', () => {
+  const S2 = 1_000_000;
+  function withTalk(lines: string[]) {
+    const doc = buildFixture();
+    const words: Array<{ text: string; start: number; end: number }> = [];
+    let t = 0.3 * S2;
+    for (const line of lines) { for (const w of line.split(' ')) { words.push({ text: w, start: Math.round(t), end: Math.round(t + 0.3 * S2) }); t += 0.35 * S2; } t += 0.6 * S2; }
+    doc.transcript = [{ mediaId: 'media_1', language: 'en', words }];
+    return makeCtx(doc);
+  }
+
+  it('finds ideas in what was said, with add_motion arguments that place each one where it is said', async () => {
+    const ctx = withTalk(['Here are 3 rules.', 'First, ship weekly.', 'Second, keep it short.', 'Third, end on a lesson.', '40% of viewers leave in 3 seconds.']);
+    const d = await ok(ctx, 'suggest_motion', {}) as unknown as { ideas: Array<{ type: string; start: number; said: string; why: string; shows: string; addMotion: Record<string, unknown> }> };
+    expect(d.ideas.map((i) => i.type)).toEqual(['list', 'stat']);
+    const [list, stat] = d.ideas;
+    expect(list!.addMotion).toEqual({ start: list!.start, type: 'list', title: 'Here are 3 rules', items: [{ text: 'Ship weekly' }, { text: 'Keep it short' }, { text: 'End on a lesson' }] });
+    expect(stat!.why).toBe('Says a number: 40%');
+    expect(stat!.shows).toBe('40% of viewers leave in 3 seconds');
+    const before = JSON.stringify(ctx.getDoc());
+    const r = await ok(ctx, 'add_motion', stat!.addMotion);
+    const clip = findClip(ctx.getDoc()!, (r.result as { clip: string }).clip)!;
+    expect([clip.lane.kind, clip.clip.motion!.type, clip.clip.motion!.value, clip.clip.motion!.suffix]).toEqual(['graphics', 'stat', 40, '%']);
+    expect(Math.abs(clip.clip.start / S2 - stat!.start)).toBeLessThan(0.04);
+    ctx.history.undo();
+    expect(JSON.stringify(ctx.getDoc())).toBe(before);
+  });
+
+  it('narrows to a range, caps the count, and says so when nothing fits', async () => {
+    const ctx = withTalk(['Here are 3 rules.', 'First, ship weekly.', 'Second, keep it short.', 'Third, end on a lesson.', '40% of viewers leave in 3 seconds.']);
+    const late = await ok(ctx, 'suggest_motion', { from: 7 }) as unknown as { ideas: Array<{ type: string }> };
+    expect(late.ideas.map((i) => i.type)).toEqual(['stat']);
+    expect(((await ok(ctx, 'suggest_motion', { max: 1 })) as unknown as { ideas: unknown[] }).ideas).toHaveLength(1);
+    const none = await ok(withTalk(['It was a quiet morning.', 'We made coffee.']), 'suggest_motion', {}) as unknown as { ideas: unknown[]; next: string };
+    expect(none.ideas).toEqual([]);
+    expect(none.next).toMatch(/^Nothing here reads as a number/);
+  });
+
+  it('is in the Assistant guidance', () => {
+    expect(ASSISTANT_SYSTEM).toContain('suggest_motion finds motion graphics for those moments');
   });
 });

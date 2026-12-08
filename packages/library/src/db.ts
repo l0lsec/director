@@ -28,6 +28,10 @@ const MIGRATIONS: string[] = [
    CREATE INDEX refs_brand ON refs(brand_id, deleted_at);
    CREATE INDEX hooks_brand ON hooks(brand_id, deleted_at);
    CREATE INDEX usage_at ON usage(at);`,
+  `CREATE TABLE posts (id TEXT PRIMARY KEY, brand_id TEXT NOT NULL REFERENCES brands(id), project_dir TEXT, title TEXT NOT NULL,
+     platform TEXT, url TEXT, posted TEXT, duration_us INTEGER, views INTEGER, likes INTEGER, comments INTEGER, shares INTEGER, watch_pct REAL,
+     features TEXT NOT NULL DEFAULT '{}', created TEXT NOT NULL, updated TEXT NOT NULL, deleted_at TEXT);
+   CREATE INDEX posts_brand ON posts(brand_id, deleted_at);`,
 ];
 
 export type Row = Record<string, unknown>;

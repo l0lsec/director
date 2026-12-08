@@ -11,6 +11,7 @@ import {
   useShorts, findShortMoments, makeChosenShorts, openShort, openSource, trashShort, restoreShort, playMoment, resetShorts, setKeep, setTitle, clock,
   type LengthKey, type Picker, type MadeEntry,
 } from './shorts';
+import { Results } from './Results';
 import './shorts.css';
 
 const COUNTS = [3, 5, 8, 10];
@@ -79,7 +80,7 @@ function MadeRow({ m, first, current }: { m: MadeEntry; first: boolean; current:
       {m.trashed
         ? <div className="row"><span className="hint">Moved to the Trash.</span><button className="mini" disabled={busy} onClick={() => act(() => restoreShort(m.dir))} data-testid="restore-short">Undo</button></div>
         : <>
-            <span className="hint">{(r.durationUs / 1e6).toFixed(1)} s after {(r.removedUs / 1e6).toFixed(1)} s of pauses and fillers were cut · {r.captions} captions · {r.reframed ? 'follows your face' : r.centered ? 'centred (no face found)' : 'framed as it was'}{r.speakerShotsDropped ? ' · speaker layout left out (it was framed for the wide video)' : ''}</span>
+            <span className="hint">{(r.durationUs / 1e6).toFixed(1)} s after {(r.removedUs / 1e6).toFixed(1)} s of pauses and fillers were cut · {r.captions} captions · {r.speakerLayouts ? `cuts to whoever is talking (${r.closeShots} close, ${r.stackedShots} stacked)` : r.reframed ? 'follows your face' : r.centered ? 'centred (no face found)' : 'framed as it was'}{r.speakerShotsDropped ? ' · speaker layout left out (it was framed for the wide video)' : ''}</span>
             {m.exportJobId && <div className="row"><ExportStatus id={m.exportJobId} /></div>}
             <div className="row">
               {current ? <span className="hint">Open now</span> : <button className={first ? 'primary' : ''} disabled={busy} onClick={() => act(() => openShort(m.dir))} data-testid="open-short">{first ? 'Open the first short' : 'Open'}</button>}
@@ -103,6 +104,7 @@ export function ShortsPanel() {
   const [captionStyle, setCaptionStyle] = useState<string>(DEFAULT_CAPTIONS.styleId);
   const [hookTitle, setHookTitle] = useState(true);
   const [reframe, setReframe] = useState(true);
+  const [speakers, setSpeakers] = useState(true);
   const [exportPreset, setExportPreset] = useState('');
   useEffect(() => {
     void invoke('claude:status', {}).then((s) => setHasKey(s.hasKey)).catch(() => setHasKey(false));
@@ -118,7 +120,7 @@ export function ShortsPanel() {
   const stale = st.phase === 'review' && isSource && revision !== st.sourceRevision;
 
   const find = () => void findShortMoments({ count, length, picker: chosenPicker }).catch(() => undefined);
-  const make = () => void makeChosenShorts({ captionStyle, hookTitle, reframe, exportPreset: exportPreset || undefined }).catch(() => undefined);
+  const make = () => void makeChosenShorts({ captionStyle, hookTitle, reframe, speakers, exportPreset: exportPreset || undefined }).catch(() => undefined);
 
   return (
     <div className="shorts col scroll" data-testid="shorts-panel" data-phase={st.phase}>
@@ -177,12 +179,13 @@ export function ShortsPanel() {
           {st.moments.length > 0 && (
             <>
               <details className="shorts-options">
-                <summary>Options: {CAPTION_STYLES.find((c) => c.id === captionStyle)?.label ?? captionStyle} captions{hookTitle ? ', title' : ''}{reframe ? ', face tracking' : ''}{exportPreset ? `, export ${EXPORT_PRESETS[exportPreset]?.label}` : ''}</summary>
+                <summary>Options: {CAPTION_STYLES.find((c) => c.id === captionStyle)?.label ?? captionStyle} captions{hookTitle ? ', title' : ''}{reframe ? (speakers ? ', face tracking, cut to who talks' : ', face tracking') : ''}{exportPreset ? `, export ${EXPORT_PRESETS[exportPreset]?.label}` : ''}</summary>
                 <div className="field"><label htmlFor="shorts-captions">Captions</label>
                   <select id="shorts-captions" value={captionStyle} disabled={busy} onChange={(e) => setCaptionStyle(e.target.value)}>{CAPTION_STYLES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
                 </div>
                 <label className="row"><input type="checkbox" checked={hookTitle} disabled={busy} onChange={(e) => setHookTitle(e.target.checked)} /> Show the title for the first 3 seconds</label>
                 <label className="row"><input type="checkbox" checked={reframe} disabled={busy} onChange={(e) => setReframe(e.target.checked)} /> Keep the speaker in frame (face tracking)</label>
+                <label className="row" title={reframe ? 'With two or more people on camera, cut to whoever is talking and stack everyone in quick back-and-forths' : 'Needs face tracking'}><input type="checkbox" checked={reframe && speakers} disabled={busy || !reframe} data-testid="shorts-speakers" onChange={(e) => setSpeakers(e.target.checked)} /> Two or more people: cut to whoever is talking</label>
                 <div className="field"><label htmlFor="shorts-export">Export</label>
                   <select id="shorts-export" value={exportPreset} disabled={busy} onChange={(e) => setExportPreset(e.target.value)} data-testid="shorts-export">
                     <option value="">Not yet (open and export later)</option>
@@ -216,6 +219,7 @@ export function ShortsPanel() {
           </div>
         </div>
       )}
+      <Results />
     </div>
   );
 }

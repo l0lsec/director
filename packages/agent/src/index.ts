@@ -10,6 +10,7 @@ import { readTools } from './tools/read';
 import { appTools } from './tools/app';
 import { shortsTools } from './tools/shorts';
 import { motionTools } from './tools/motion';
+import { postTools } from './tools/posts';
 
 export * from './core';
 export type { AgentHost, MakeShortsOptions, MadeShort } from './services';
@@ -27,7 +28,7 @@ export function tools(): Map<string, ToolDef> {
   const get = () => catalog!;
   const list: ToolDef[] = [
     ...readTools(get), ...timelineTools, ...clipTools, ...effectTools, ...textTools, ...motionTools, ...audioTools,
-    ...structureTools, ...transcriptTools(get), ...shortsTools(), ...appTools(),
+    ...structureTools, ...transcriptTools(get), ...shortsTools(), ...postTools(), ...appTools(),
   ];
   catalog = new Map();
   for (const t of list) {

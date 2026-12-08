@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sentences, BASE_SCORE, type MomentWord } from '@director/analysis';
+import { sentences, learnAudience, BASE_SCORE, type MomentWord } from '@director/analysis';
 import { ClaudeClient, ReplayTransport, ClaudeError, PrivacyError, pickMoments, normalizeMoments, momentsPrompt, plainDashes, MOMENTS_SYSTEM, type ClaudeResponse, type CallRecord } from '../src';
 
 /** Paragraphs of timed words (same shape as the analysis tests): word length sets its duration. */
@@ -38,7 +38,27 @@ const o = { count: 3, minSec: 25, maxSec: 45 };
 const reply = (moments: unknown[]): ClaudeResponse => ({ model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ moments }) }], usage: { input_tokens: 4000, output_tokens: 300 } });
 const client = (rec: Record<string, ClaudeResponse | ClaudeResponse[]>, records: CallRecord[] = []) => { const t = new ReplayTransport(rec); return { t, c: new ClaudeClient(t, 'claude-opus-5-5', (r) => records.push(r)) }; };
 
+const audience = learnAudience([
+  ...['a', 'b', 'c'].map((id, i) => ({ id, title: `Q${i}`, views: 80000 + i * 1000, parts: [{ label: 'Opens with a question', points: 12 }], durationSec: 40 })),
+  ...['d', 'e', 'f'].map((id, i) => ({ id, title: `N${i}`, views: 4000 + i * 100, parts: [{ label: 'Opens with a number', points: 6 }], durationSec: 40 })),
+]);
+
 describe('Claude moment picking', () => {
+  it('tells Claude what this audience watched, and scores its picks with it', async () => {
+    const p = momentsPrompt(words, o, undefined, audience);
+    expect(p).toContain("What this creator's audience watched, from 6 posted shorts");
+    expect(p).toMatch(/Did better:\n- Opens with a question: \d+(\.\d)?x the views \(3 posts with it, 3 without\)/);
+    expect(p).toMatch(/Did worse:\n- Opens with a number: 0(\.\d)?x the views/);
+    expect(p).not.toMatch(/[\u2014\u2013]/);
+    expect(momentsPrompt(words, o)).not.toContain('audience');
+    const p1 = spans[1]!;
+    const { c } = client({ moments: reply([{ start: sec(p1.start), end: sec(p1.end), title: 'Why nobody saves', reason: 'Question hook.' }]) });
+    const r = await pickMoments(c, { words, options: o, audience });
+    const fan = r.moments[0]!.parts.find((x) => x.label.startsWith('Your audience'))!;
+    expect(fan.points).toBeGreaterThan(0);
+    expect(r.moments[0]!.score).toBe(Math.max(0, Math.min(100, BASE_SCORE + r.moments[0]!.parts.reduce((n, x) => n + x.points, 0))));
+  });
+
   it('sends timed sentences and the asked range, text only', () => {
     const p = momentsPrompt(words, o, 'Money tips for freelancers');
     const ss = sentences(words);

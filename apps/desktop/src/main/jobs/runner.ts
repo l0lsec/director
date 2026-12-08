@@ -96,6 +96,18 @@ export async function runJobOk(spec: JobSpec): Promise<JobResult> {
   return res;
 }
 
+/** runJobOk for director-native: a failure carries the helper's own plain message ({"error": ...} on stdout). */
+export async function runNativeOk(spec: JobSpec): Promise<JobResult> {
+  const res = await runJob(spec).promise;
+  if (res.cancelled) throw Object.assign(new Error(`${spec.kind} cancelled`), { code: 'CANCELLED' });
+  if (res.code !== 0) {
+    let said = '';
+    for (const l of res.stdout.trim().split('\n').reverse()) { try { const o = JSON.parse(l) as { error?: unknown }; if (typeof o.error === 'string') { said = o.error; break; } } catch { /* not JSON */ } }
+    throw Object.assign(new Error(said ? said.charAt(0).toUpperCase() + said.slice(1) + '.' : `${spec.kind} failed (exit ${res.code}): ${res.stderr.slice(-600)}`), { code: 'JOB_FAILED' });
+  }
+  return res;
+}
+
 export function cancelJob(id: string): boolean {
   const job = live.get(id);
   if (!job) return false;

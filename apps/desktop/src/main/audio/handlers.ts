@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join, extname, basename } from 'node:path';
 import { denoise } from '@director/media/audio/denoise';
 import { wavPcm16 } from '@director/analysis';
-import { runJobOk } from '../jobs/runner';
+import { runJobOk, runNativeOk } from '../jobs/runner';
 import { requireSidecar } from '../jobs/sidecars';
 import { probeMedia } from '../jobs/probe';
 import { quickHash, cacheDirFor } from '../media/importer';
@@ -97,6 +97,27 @@ export const audioHandlers = {
       writeFileSync(out, readFileSync(work));
     }
     return { path: out, probe: await probeMedia(out) };
+  },
+  /**
+   * Split a file's sound into the voice and everything else (music, ambience) with the Mac's voice isolation
+   * model, as two WAVs that add back up to the original. Cached per file.
+   */
+  'audio:separate': async (i: { path: string; projectDir?: string }) => {
+    const dir = cacheDirFor(mediaCacheRoot(i.projectDir), quickHash(i.path));
+    const voice = join(dir, 'separate-voice.wav'), rest = join(dir, 'separate-rest.wav');
+    if (!existsSync(voice) || !existsSync(rest)) {
+      const p = await probeMedia(i.path);
+      if (!p.audio) throw Object.assign(new Error('That file has no sound to separate.'), { code: 'NO_AUDIO' });
+      const src = join(dir, 'separate-src.wav');
+      await runJobOk({ kind: 'decode', cmd: requireSidecar('ffmpeg'), args: ['-v', 'error', '-y', '-i', i.path, '-vn', '-ac', (p.audio.channels ?? 2) >= 2 ? '2' : '1', '-ar', '48000', '-c:a', 'pcm_s16le', src] });
+      const tv = `${voice}.tmp.wav`, tr = `${rest}.tmp.wav`;
+      await runNativeOk({
+        kind: 'separate', cmd: requireSidecar('director-native'), args: ['isolate', '--file', src, '--voice', tv, '--rest', tr],
+        total: 1, parseProgress: (l) => { const m = l.match(/"progress":([\d.]+)/); return m ? Number(m[1]) : null; },
+      });
+      renameSync(tv, voice); renameSync(tr, rest); rmSync(src, { force: true });
+    }
+    return { voice: { path: voice, probe: await probeMedia(voice) }, rest: { path: rest, probe: await probeMedia(rest) } };
   },
   /** Beat/onset times (seconds, source time) of an audio file. */
   'audio:beats': async (i: { path: string; projectDir?: string }) => {

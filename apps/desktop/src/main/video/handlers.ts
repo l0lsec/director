@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { runJobOk, ffmpegProgress } from '../jobs/runner';
+import { runJobOk, runNativeOk, ffmpegProgress } from '../jobs/runner';
 import { requireSidecar } from '../jobs/sidecars';
 import { probeMedia } from '../jobs/probe';
 import { quickHash, cacheDirFor } from '../media/importer';
@@ -58,6 +58,26 @@ export const videoHandlers = {
       renameSync(tmp, out);
     }
     return out;
+  },
+  /** A sharper copy at 2x or 1.5x (Apple's on-device super resolution); colour from a plain resize. Cached per file and scale. */
+  'video:upscale': async (i: { path: string; scale: 2 | 1.5; projectDir?: string }) => {
+    const dir = cacheDirFor(mediaCacheRoot(i.projectDir), quickHash(i.path));
+    const out = join(dir, `upscaled-${i.scale}x.mov`);
+    if (!existsSync(out)) {
+      const tmp = `${out}.tmp.mov`;
+      await runNativeOk({
+        kind: 'upscale', cmd: requireSidecar('director-native'), args: ['upscale', '--file', i.path, '--out', tmp, '--scale', String(i.scale)],
+        total: 1, parseProgress: (l) => { const m = l.match(/"progress":([\d.]+)/); return m ? Number(m[1]) : null; },
+      });
+      renameSync(tmp, out);
+    }
+    return { path: out, probe: await probeMedia(out), scale: i.scale };
+  },
+  /** The sizes this Mac's upscaler takes. */
+  'video:upscaleLimits': async () => {
+    const res = await runNativeOk({ kind: 'upscale-check', cmd: requireSidecar('director-native'), args: ['upscale', '--check', '--width', '640', '--height', '360'] });
+    const o = JSON.parse(res.stdout.trim().split('\n').pop() ?? '{}') as { supported?: boolean; maxWidth?: number; maxHeight?: number; minWidth?: number; minHeight?: number };
+    return { supported: !!o.supported, maxWidth: o.maxWidth ?? 0, maxHeight: o.maxHeight ?? 0, minWidth: o.minWidth ?? 0, minHeight: o.minHeight ?? 0 };
   },
   /** Two-pass vidstab stabilization into a new file. */
   'video:stabilize': async (i: { path: string; smoothing?: number; projectDir?: string }) => {

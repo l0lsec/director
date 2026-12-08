@@ -6,7 +6,7 @@ import {
   buildAssistantRequest, assertTextOnly, costOf, type AssistantMessage, type ToolSpec, type StepResult,
   type Transport, type CallRecord, type VoiceInput, type ClaudeResponse,
 } from '@director/ai';
-import type { Pacing } from '@director/analysis';
+import { learnAudience, outcomesFromPosts, type AudienceModel, type Pacing } from '@director/analysis';
 import { ProjectSchema, type Project } from '@director/engine';
 import { manifest } from '@director/agent';
 import { getSecret, setSecret, hasSecret, getSetting, setSetting } from '../settings';
@@ -69,6 +69,14 @@ async function guard<T>(fn: () => Promise<T>): Promise<T> {
     if (e instanceof PrivacyError) throw Object.assign(new Error(e.message), { code: 'PRIVACY' });
     throw e;
   }
+}
+
+/** What the brand's posted shorts showed (ship and learn), or null when there is no brand or nothing logged. */
+function audienceFor(brandId?: string | null): AudienceModel | null {
+  const b = brandId ?? library().brands.list(false)[0]?.id;
+  if (!b) return null;
+  const model = learnAudience(outcomesFromPosts(library().posts.list(b)));
+  return model.ready ? model : null;
 }
 
 function referenceFor(brandId: string, refId: string) {
@@ -156,7 +164,7 @@ export const claudeHandlers = {
   }),
   'claude:moments': ({ words, count, minSec, maxSec, goal, brandId }: { words: Array<{ text: string; start: number; end: number }>; count: number; minSec: number; maxSec: number; goal?: string; brandId?: string | null }) => guard(async () => {
     if (maxSec < minSec) throw Object.assign(new Error('The longest length must be at least the shortest.'), { code: 'INVALID' });
-    const r = await pickMoments(claudeClient(brandId), { words, options: { count, minSec, maxSec }, goal });
+    const r = await pickMoments(claudeClient(brandId), { words, options: { count, minSec, maxSec }, goal, audience: audienceFor(brandId) });
     return { moments: r.moments, dropped: r.dropped, costUsd: r.record.costUsd };
   }),
   'claude:director': ({ doc, goal, brandId, refId, targetSec }: { doc: unknown; goal: string; brandId?: string | null; refId?: string | null; targetSec?: number | null }) => guard(async () => {

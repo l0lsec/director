@@ -9,8 +9,8 @@ import { useProject, getHistory, refreshHistory } from '../project/store';
 import { getEdit, setEdit } from '../edit/store';
 import { seek, togglePlay, pause as pausePlayer, getPlayer } from '../edit/player';
 import { ensureTranscripts } from '../edit/transcript/transcripts';
-import { processClipAudio, addBeatMarkers } from '../edit/audio/audioTools';
-import { autoReframe, removeBackground, stabilize } from '../edit/advanced/VideoTools';
+import { processClipAudio, addBeatMarkers, separateClipAudio } from '../edit/audio/audioTools';
+import { autoReframe, removeBackground, stabilize, upscaleClip } from '../edit/advanced/VideoTools';
 import { enqueueExport, cancelExport, useExports } from '../export/queue';
 import { exportPath, exportFileStem as safeName } from '../export/paths';
 import { makeShorts } from '../edit/shorts/shorts';
@@ -153,6 +153,8 @@ function makeHost(client: string): AgentHost {
     speakerLayout: async (id, o) => { const { speakerLayout } = await import('../edit/advanced/speakers'); return tagged(client, () => speakerLayout(id, o)); },
     removeBackground: (id) => tagged(client, () => removeBackground(findClip(doc()!, id)!.clip)),
     stabilize: (id, s) => tagged(client, () => stabilize(findClip(doc()!, id)!.clip, s)),
+    separateAudio: (id, o) => tagged(client, () => separateClipAudio(id, o)),
+    upscale: (id, s) => tagged(client, () => upscaleClip(id, s)),
     makeShorts: (specs, o) => makeShorts(specs, o),
     renderFrame: renderPng,
     contactSheet,

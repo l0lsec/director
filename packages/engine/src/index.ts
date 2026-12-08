@@ -15,3 +15,5 @@ export * from './catalog';
 export * from './ops/speakers';
 export * from './files';
 export * from './motion';
+export * from './ops/stems';
+export * from './motion-ideas';

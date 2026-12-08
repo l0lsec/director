@@ -33,3 +33,22 @@
 .shorts button.quiet { background: transparent; border-color: transparent; color: var(--text-dim); }
 .shorts button.quiet:hover { border-color: var(--line); color: var(--text); }
 .shorts button.linkish { background: transparent; border: none; color: var(--accent); padding: 0 2px; min-height: 32px; text-decoration: underline; }
+.shorts-results { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.shorts-results > summary { cursor: pointer; font-weight: 600; font-size: 13px; min-height: 32px; display: flex; align-items: center; }
+.results-model { display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--bg-2); border-radius: 8px; }
+.results-effects { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.results-effect-head { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; min-height: 32px; background: transparent; border: 1px solid transparent; white-space: normal !important; font-size: 12px; }
+.results-effect-head:hover { border-color: var(--line); }
+.results-effect .pts, .results-evidence .pts { font-family: var(--mono); white-space: nowrap; }
+.results-effect .pos { color: var(--ok); }
+.results-effect .neg { color: var(--danger-text); }
+.results-evidence { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2px 0 6px; }
+.results-evidence td { padding: 2px 4px; }
+.results-evidence .pts { text-align: right; }
+.results-evidence tr.without td { color: var(--text-dim); }
+.results-post { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--bg-2); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; }
+.results-post.logged { border-left-color: var(--ok); }
+.results-title { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.results-fields { flex-wrap: wrap; gap: 6px; }
+.results-field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-dim); flex: 1 1 70px; min-width: 70px; }
+.results-field input, .results-field select { min-height: 32px; width: 100%; }

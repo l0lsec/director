@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
-  MOTION_INFO, MOTION_LOOK, MOTION_TYPES, MOTION_DURATION, insertClipOps, motionFromText, motionProblems, motionSummary, newClip,
+  MOTION_INFO, MOTION_LOOK, MOTION_TYPES, MOTION_DURATION, insertClipOps, motionFromText, motionProblems, motionSummary, motionIdeas, newClip,
   type MotionSpec, type Op,
 } from '@director/engine';
-import { AgentError, defineEdit } from '../core';
+import { timelineWords } from '@director/analysis';
+import { AgentError, defineEdit, defineRead } from '../core';
+import { docOf } from './read';
+import { noTranscript } from './transcript';
 import { Color, LaneRef, Ref, Seconds, clipRef, frameUs, laneRef, sec, us } from '../units';
 
 const Item = z.object({ text: z.string().min(1).max(120), value: z.number().min(0).max(1e12).optional() }).strict();
@@ -37,7 +40,33 @@ function check(m: MotionSpec): void {
   if (p.length) throw new AgentError('INVALID_MOTION', `That ${MOTION_INFO[m.type].noun} cannot be drawn: ${p.join('; ')}.`, `A ${MOTION_INFO[m.type].noun}: ${MOTION_INFO[m.type].description.toLowerCase()}. Example text: ${JSON.stringify(MOTION_INFO[m.type].example)}.`);
 }
 
+/** add_motion arguments that draw this spec at t seconds. */
+function addArgs(m: MotionSpec, start: number) {
+  const pick = <K extends keyof MotionSpec>(k: K) => (m[k] != null ? { [k]: m[k] } : {});
+  return { start, type: m.type, ...pick('title'), ...pick('value'), ...pick('prefix'), ...pick('suffix'), ...(m.type === 'stat' ? pick('decimals') : {}), ...pick('label'), ...pick('items') };
+}
+
 export const motionTools = [
+  defineRead({
+    name: 'suggest_motion', title: 'Motion graphic ideas from what was said', group: 'text',
+    description: 'Read the transcript for moments a motion graphic would help, in time order: a number worth counting up (a stat), "first, second, third" (a list), "then ... then" (a flow of steps), two or more labelled numbers (a bar chart). Each idea has when it is said, the words it came from, why, and addMotion: the exact add_motion arguments to place it there. Offer the best one or two; add them only when the person agrees. Needs a transcript.',
+    input: {
+      from: Seconds.optional().describe('Only ideas said from this time (seconds)'),
+      to: Seconds.optional().describe('Only ideas said before this time (seconds)'),
+      max: z.number().int().min(1).max(30).optional().describe('At most this many ideas (default 12)'),
+    },
+    examples: [{ args: {} }, { args: { from: 10, to: 40, max: 3 } }],
+    run: (ctx, a) => {
+      const doc = docOf(ctx);
+      const words = timelineWords(doc).filter((w) => (a.from == null || w.start >= us(a.from)) && (a.to == null || w.end <= us(a.to)));
+      if (!timelineWords(doc).length) throw noTranscript();
+      const ideas = motionIdeas(words, a.max ?? 12);
+      return {
+        ideas: ideas.map((i) => ({ type: i.type, start: sec(i.start), end: sec(i.end), said: i.said, why: i.why, shows: motionSummary(i.spec), addMotion: addArgs(i.spec, sec(i.start)) })),
+        next: ideas.length ? 'add_motion with an idea\'s addMotion arguments places it where it is said (on the Graphics lane, 4 s by default).' : 'Nothing here reads as a number, a list, steps or a comparison. add_motion with text makes one from your own words.',
+      };
+    },
+  }),
   defineEdit({
     name: 'add_motion', title: 'Add a motion graphic', group: 'text',
     description: `Add an animated graphic at \`start\` seconds for \`duration\` seconds (default ${MOTION_DURATION / 1e6}) on the graphics lane (or \`lane\`): a stat (a number counting up with a line under it), a list (points appearing one by one), a title (words popping in, then a highlight), bars (a bar chart growing to its values) or a flow (steps in boxes joined by arrows). Easiest: pass \`text\` and Director picks the type and fills it in: one line with a number ("73% of people never save") makes a stat, "label: number" lines make bars, arrows ("Idea -> Script -> Edit") make a flow, several lines make a list (a first plain line is the heading), anything else a title. Or set type and the fields yourself; fields override what text gives. y moves it in project pixels from the frame center (+y is down). It fades and settles in, animates its parts in order, and fades out in the last 0.35 seconds.`,

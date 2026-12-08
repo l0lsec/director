@@ -231,3 +231,67 @@ describe('find_moments and make_shorts tools', () => {
     expect(rev.made).toHaveLength(0);
   });
 });
+
+describe('planShort with two people on camera', () => {
+  // Person 1 (left) talks until 45 s, person 2 (right) until 56 s, a quick exchange (2 s turns) to 62 s, then person 1.
+  const talk = (t: number): 0 | 1 => (t < 45 ? 0 : t < 56 ? 1 : t < 62 ? (Math.floor((t - 56) / 2) % 2 === 0 ? 0 : 1) : 0);
+  const samples = Array.from({ length: 1200 }, (_, i) => {
+    const t = i / 10;
+    const open = (p: 0 | 1) => (talk(t) === p ? 0.05 + 0.04 * Math.sin(t * 17 + p) : 0.01 + 0.002 * Math.sin(t * 3));
+    return { t, faces: [{ x: 0.2, y: 0.3, w: 0.09, h: 0.16, c: 1, m: open(0) }, { x: 0.7, y: 0.3, w: 0.09, h: 0.16, c: 1, m: open(1) }] };
+  });
+  const source = longTalk();
+  const snapshot = JSON.stringify(source);
+  const { doc, report } = planShort(source, { start: 30 * S, end: 70 * S, title: 'Two of us' }, { faces: { cam: faceAt(0.5) }, speakers: { cam: { samples } }, id: 'proj_two', now: '2026-12-08T00:00:00.000Z' });
+  const spk = doc.lanes.filter((l) => l.name.startsWith(SPEAKER_LANE));
+  const shots = spk.flatMap((l) => l.clips);
+
+  it('cuts to whoever is talking on Speakers lanes over each camera piece, and leaves the source alone', () => {
+    expect(JSON.stringify(source)).toBe(snapshot);
+    expect(validateProject(doc)).toEqual([]);
+    expect(report.speakerLayouts).toBeGreaterThan(0);
+    expect(report.speakerShots).toBe(shots.length);
+    expect(report.closeShots).toBeGreaterThan(0);
+    expect(report.reframed).toBe(0);
+    // Every shot belongs to a camera piece and stays inside it.
+    const pieces = new Map(doc.lanes.filter((l) => l.kind === 'camera' && !l.name.startsWith(SPEAKER_LANE)).flatMap((l) => l.clips).map((c) => [c.id, c]));
+    for (const s of shots) {
+      const base = pieces.get((s.meta as { speakerLayout: string }).speakerLayout)!;
+      expect(base).toBeTruthy();
+      expect(s.start).toBeGreaterThanOrEqual(base.start);
+      expect(clipEnd(s)).toBeLessThanOrEqual(clipEnd(base));
+      expect(s.audio!.muted).toBe(true);
+    }
+  });
+
+  it('shows the person who is talking in close shots, away from the turn changes', () => {
+    const solo = shots.filter((c) => !/stacked/.test(c.name ?? ""));
+    let checked = 0;
+    for (const c of solo) {
+      const mid = (c.in + (c.out - c.in) / 2) / S;
+      if ([45, 56, 62].some((b) => Math.abs(mid - b) < 1.5) || (mid > 56 && mid < 62)) continue;
+      expect([c.name, (c.meta as { panel: number }).panel]).toEqual([c.name, talk(mid)]);
+      checked++;
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
+  });
+
+  it('stacks both people top and bottom in the quick exchange', () => {
+    const stacked = shots.filter((c) => /stacked/.test(c.name ?? ""));
+    expect(report.stackedShots).toBeGreaterThan(0);
+    // Both people, top and bottom, during the 2 s back-and-forth; elsewhere only right at a change of speaker.
+    const inExchange = stacked.filter((c) => c.in / S >= 55.5 && c.out / S <= 62.5);
+    expect(inExchange.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(inExchange.map((c) => (c.meta as { panel: number }).panel))).toEqual(new Set([0, 1]));
+    for (const c of stacked) expect([45, 56, 62].some((b) => c.in / S < b + 1.5 && c.out / S > b - 1.5) || (c.in / S >= 55.5 && c.out / S <= 62.5)).toBe(true);
+  });
+
+  it('falls back to following one face when only one person is on camera, and when told not to', () => {
+    const one = samples.map((s) => ({ ...s, faces: [s.faces[0]!] }));
+    const solo = planShort(source, { start: 30 * S, end: 70 * S }, { faces: { cam: faceAt(0.5) }, speakers: { cam: { samples: one } } });
+    expect([solo.report.speakerLayouts, solo.report.reframed > 0]).toEqual([0, true]);
+    expect(solo.doc.lanes.some((l) => l.name.startsWith(SPEAKER_LANE))).toBe(false);
+    const none = planShort(source, { start: 30 * S, end: 70 * S }, { faces: { cam: faceAt(0.5) } });
+    expect(none.report.speakerLayouts).toBe(0);
+  });
+});

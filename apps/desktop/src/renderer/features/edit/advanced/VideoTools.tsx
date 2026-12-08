@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RAMP_PRESETS, setRampOps, freezeFrameOps, reverseOps, pipOps, reframeKeyframes, uid, findClip, clipEnd, type Clip, type PipLayout } from '@director/engine';
+import { RAMP_PRESETS, setRampOps, freezeFrameOps, reverseOps, pipOps, reframeKeyframes, uid, findClip, clipEnd, planUpscale, type Clip, type PipLayout } from '@director/engine';
 import { useProject } from '../../project/store';
 import { getEdit } from '../store';
 import { invoke } from '../../../shell/bridge';
@@ -38,6 +38,29 @@ export async function stabilize(clip: Clip, smoothing = 15): Promise<boolean> {
   return apply([...(doc.media[media.id] ? [] : [{ op: 'addMedia' as const, media }]), { op: 'updateClip', id: clip.id, patch: { mediaId: media.id } }], 'Stabilize');
 }
 
+export interface UpscaleReport { scale: number; width: number; height: number; from: string }
+
+/** Swap a video clip to a sharper upscaled copy (2x or 1.5x, picked from how much the frame enlarges it). One undo step. */
+export async function upscaleClip(clipId: string, scale?: 2 | 1.5): Promise<UpscaleReport> {
+  const doc = useProject.getState().doc!;
+  const clip = findClip(doc, clipId)?.clip;
+  if (!clip || !clip.mediaId) throw Object.assign(new Error('Pick a video clip to upscale.'), { code: 'NOT_FOUND' });
+  const m = mediaOf(clip);
+  const plan = planUpscale(m, doc.canvas, clip);
+  if (!plan.ok && !(scale && plan.code === 'SHARP_ENOUGH')) throw Object.assign(new Error(plan.reason), { code: plan.code });
+  const s = scale ?? (plan.ok ? plan.scale : 2);
+  useShell.getState().toast(`Upscaling ${m.width}x${m.height} to ${Math.round(m.width! * s)}x${Math.round(m.height! * s)} on this Mac`, 'info');
+  const res = await invoke('video:upscale', { path: m.path, scale: s, projectDir: dir() });
+  const [imp] = await invoke('media:import', { paths: [res.path], projectDir: dir(), role: m.role });
+  if (!imp?.ok) throw Object.assign(new Error(imp?.error ?? 'the upscaled copy could not be added'), { code: 'JOB_FAILED' });
+  const cur = useProject.getState().doc!;
+  const media = { ...imp.media, name: `${m.name} (upscaled ${s}x)` };
+  const ok = apply([...(cur.media[media.id] ? [] : [{ op: 'addMedia' as const, media }]), { op: 'updateClip', id: clip.id, patch: { mediaId: media.id } }], `Upscale ${s}x`);
+  if (!ok) throw Object.assign(new Error('The timeline changed while upscaling; nothing was swapped. Try again.'), { code: 'CONFLICT' });
+  useShell.getState().toast(`Upscaled to ${media.width}x${media.height}. The clip now uses the sharper copy.`, 'ok', { action: { label: 'Undo', run: () => useProject.getState().undo() } });
+  return { scale: s, width: media.width ?? 0, height: media.height ?? 0, from: `${m.width}x${m.height}` };
+}
+
 function Tools({ clip }: { clip: Clip }) {
   const [busy, setBusy] = useState('');
   const run = (label: string, fn: () => Promise<unknown> | unknown, what: string) => {
@@ -45,6 +68,8 @@ function Tools({ clip }: { clip: Clip }) {
     Promise.resolve().then(fn).catch((e) => reportError(e, what, () => run(label, fn, what))).finally(() => setBusy(''));
   };
   const doc = useProject((s) => s.doc)!;
+  const media = clip.mediaId ? doc.media[clip.mediaId] : undefined;
+  const up = media ? planUpscale(media, doc.canvas, clip) : null;
   const ramp = clip.speed.kind === 'ramp' ? Object.entries(RAMP_PRESETS).find(([, p]) => JSON.stringify(p.points) === JSON.stringify((clip.speed as { points: unknown }).points))?.[0] ?? 'custom' : '';
   return (
     <div className="col" style={{ gap: 6 }}>
@@ -67,6 +92,7 @@ function Tools({ clip }: { clip: Clip }) {
         <button className="mini" disabled={!!busy} onClick={() => run('bg', () => removeBackground(clip), 'Remove background')}>{busy === 'bg' ? 'Segmenting' : clip.effects.some((e) => e.type === 'matte') ? 'Background removed' : 'Remove background'}</button>
         <button className="mini" disabled={!!busy} onClick={() => run('stab', () => stabilize(clip), 'Stabilize')}>{busy === 'stab' ? 'Stabilizing' : 'Stabilize'}</button>
         <button className="mini" disabled={!!busy} title="Cut to whoever is talking: close shots, side by side for quick exchanges" onClick={() => run('speakers', () => runSpeakerLayout(clip.id), 'Speaker layout')}>{busy === 'speakers' ? 'Finding speakers' : 'Speaker layout'}</button>
+        {up && <button className="mini" disabled={!!busy || !up.ok} data-testid="upscale" title={up.ok ? `A sharper ${up.width}x${up.height} copy (shown at ${up.magnified}x in this frame)` : up.reason} onClick={() => run('up', () => upscaleClip(clip.id), 'Upscale')}>{busy === 'up' ? 'Upscaling' : up.ok ? `Upscale ${up.scale}x` : 'Upscale'}</button>}
       </div>
     </div>
   );
@@ -89,6 +115,7 @@ registerEditExtensions({ video: (clip) => <Tools clip={clip} /> });
 registerCommands([
   { id: 'edit.freeze', title: 'Freeze frame', group: 'Edit', description: 'Hold the frame at the playhead for 1 s', run: () => { const d = useProject.getState().doc; const id = getEdit().selection[0]; if (d && id) apply(freezeFrameOps(d, id, getEdit().t), 'Freeze frame'); } },
   { id: 'edit.speakerLayout', title: 'Speaker layout', group: 'Edit', description: 'Cut to whoever is talking in the selected interview clip (from the playhead)', run: () => { const id = getEdit().selection[0]; if (id) void runSpeakerLayout(id); } },
+  { id: 'edit.upscale', title: 'Upscale clip', group: 'Edit', description: 'A sharper 2x or 1.5x copy of the selected low-resolution video, made on this Mac', run: () => { const id = getEdit().selection[0]; if (!id) { useShell.getState().toast('Select a video clip to upscale first.', 'info'); return; } void upscaleClip(id).catch((e) => reportError(e, 'Upscale', () => upscaleClip(id))); } },
   { id: 'edit.reverse', title: 'Reverse clip', group: 'Edit', description: 'Play the selected clip backwards', run: () => { const d = useProject.getState().doc; const id = getEdit().selection[0]; if (d && id) apply(reverseOps(d, id), 'Reverse'); } },
 ]);
-(globalThis as Record<string, unknown>).__directorVideoTools = { autoReframe, removeBackground, stabilize };
+(globalThis as Record<string, unknown>).__directorVideoTools = { autoReframe, removeBackground, stabilize, upscaleClip };

@@ -6,3 +6,10 @@
 .motion-type span { color: var(--text-dim); font-size: 12px; }
 .motion-items { align-items: flex-start; }
 .motion-items textarea { flex: 1; min-width: 0; font-size: 12px; }
+.motion-ideas { gap: 6px; }
+.motion-idea { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; }
+.motion-idea-time { font-family: var(--mono); flex-shrink: 0; }
+.motion-idea-body { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; }
+.motion-idea-said { color: var(--text-dim); overflow-wrap: anywhere; }
+.motion-panel > textarea { flex-shrink: 0; min-height: 84px; resize: vertical; }
+.motion-panel > * { flex-shrink: 0; }

@@ -1,5 +1,6 @@
 import { normalizeWord } from '@director/engine';
 import { DEFAULT_FILLERS } from '../autocut';
+import { audiencePart, type AudienceModel } from '../audience';
 
 /**
  * Finding shorts in a long recording: the stretches of a transcript that stand on their own as a
@@ -187,8 +188,11 @@ export function scoreRange(words: MomentWord[], sents: Sentence[], first: number
   return { score: Math.max(0, Math.min(100, total)), parts };
 }
 
-function momentOf(words: MomentWord[], sents: Sentence[], first: number, last: number, o: MomentOptions, source: Moment['source'] = 'local'): Moment {
-  const { score, parts } = scoreRange(words, sents, first, last, o);
+function momentOf(words: MomentWord[], sents: Sentence[], first: number, last: number, o: MomentOptions, source: Moment['source'] = 'local', audience?: AudienceModel | null): Moment {
+  let { score, parts } = scoreRange(words, sents, first, last, o);
+  // What this creator's posted shorts say about moments like it.
+  const fan = audiencePart(audience, parts, s(words[last]!.end - words[first]!.start));
+  if (fan) { parts = [...parts, fan]; score = Math.max(0, Math.min(100, BASE_SCORE + parts.reduce((n, p) => n + p.points, 0))); }
   const hookSent = sents.find((x) => x.first >= first && x.last <= last);
   const hook = hookSent?.text ?? words.slice(first, Math.min(last, first + 12) + 1).map((w) => w.text).join(' ');
   const start = words[first]!.start, end = words[last]!.end;
@@ -203,7 +207,7 @@ function momentOf(words: MomentWord[], sents: Sentence[], first: number, last: n
  * The strongest stand-alone moments: every run of whole sentences between minSec and maxSec is scored,
  * then the best are taken greedily so none overlap. Highest score first.
  */
-export function findMoments(words: MomentWord[], o: MomentOptions = DEFAULT_MOMENTS): Moment[] {
+export function findMoments(words: MomentWord[], o: MomentOptions = DEFAULT_MOMENTS, audience?: AudienceModel | null): Moment[] {
   if (!words.length || o.count < 1 || o.maxSec < o.minSec) return [];
   const sents = sentences(words);
   const min = o.minSec * 1e6, max = o.maxSec * 1e6;
@@ -212,12 +216,14 @@ export function findMoments(words: MomentWord[], o: MomentOptions = DEFAULT_MOME
     for (let j = i; j < sents.length; j++) {
       const d = sents[j]!.end - sents[i]!.start;
       if (d > max) break;
-      if (d >= min) candidates.push(momentOf(words, sents, sents[i]!.first, sents[j]!.last, o));
+      if (d >= min) candidates.push(momentOf(words, sents, sents[i]!.first, sents[j]!.last, o, 'local', audience));
     }
   }
-  // Best score first; on a tie, the length closest to the target, then the earlier one.
+  // Best first; on a tie, the length closest to the target, then the earlier one.
   const target = (o.targetSec ?? (o.minSec + o.maxSec) / 2) * 1e6;
-  candidates.sort((x, y) => y.score - x.score || Math.abs(x.end - x.start - target) - Math.abs(y.end - y.start - target) || x.start - y.start);
+  // Ranked on the unclamped total, so strong moments past 100 (and the audience's view of them) still order.
+  const raw = (m: Moment) => BASE_SCORE + m.parts.reduce((n, p) => n + p.points, 0);
+  candidates.sort((x, y) => raw(y) - raw(x) || Math.abs(x.end - x.start - target) - Math.abs(y.end - y.start - target) || x.start - y.start);
   const picked: Moment[] = [];
   for (const c of candidates) {
     if (picked.length >= o.count) break;
@@ -231,7 +237,7 @@ export function findMoments(words: MomentWord[], o: MomentOptions = DEFAULT_MOME
  * Turn a time range (from a person or from Claude) into a moment on word boundaries. With `toSentences`
  * the range widens to the sentences it touches. Returns null when no word falls inside it.
  */
-export function snapMoment(words: MomentWord[], startUs: number, endUs: number, o: MomentOptions = DEFAULT_MOMENTS, opts: { toSentences?: boolean; source?: Moment['source'] } = {}): Moment | null {
+export function snapMoment(words: MomentWord[], startUs: number, endUs: number, o: MomentOptions = DEFAULT_MOMENTS, opts: { toSentences?: boolean; source?: Moment['source']; audience?: AudienceModel | null } = {}): Moment | null {
   if (!words.length || !(endUs > startUs)) return null;
   let first = words.findIndex((w) => w.end > startUs + 1);
   let last = -1;
@@ -244,5 +250,5 @@ export function snapMoment(words: MomentWord[], startUs: number, endUs: number, 
     if (sa) first = sa.first;
     if (sb) last = sb.last;
   }
-  return momentOf(words, sents, first, last, o, opts.source ?? 'local');
+  return momentOf(words, sents, first, last, o, opts.source ?? 'local', opts.audience);
 }

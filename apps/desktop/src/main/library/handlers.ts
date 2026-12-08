@@ -63,6 +63,11 @@ export const LIBRARY_METHODS = {
   'studio.deleteScript': (l: Library, b: string, id: string) => l.studio.deleteScript(b, id),
   'studio.restoreScript': (l: Library, b: string, id: string) => l.studio.restoreScript(b, id),
   'usage.summary': (l: Library, since?: string) => l.usage.summary(since),
+  'posts.list': (l: Library, b: string) => l.posts.list(b),
+  'posts.add': (l: Library, b: string, p: Parameters<Library['posts']['add']>[1]) => l.posts.add(b, p),
+  'posts.update': (l: Library, b: string, id: string, patch: Parameters<Library['posts']['update']>[2]) => l.posts.update(b, id, patch),
+  'posts.remove': (l: Library, b: string, id: string) => l.posts.remove(b, id),
+  'posts.restore': (l: Library, b: string, id: string) => l.posts.restore(b, id),
 } as const;
 export type LibraryMethod = keyof typeof LIBRARY_METHODS;
 export type LibraryResult<M extends LibraryMethod> = ReturnType<(typeof LIBRARY_METHODS)[M]>;
@@ -122,7 +127,7 @@ async function probeInfo(path: string) {
   } catch { return null; }
 }
 
-const READS = new Set(['brands.list', 'brands.presets', 'swipe.list', 'swipe.get', 'swipe.tags', 'swipe.folders', 'swipe.kits', 'swipe.transcript', 'studio.voices', 'studio.hooks', 'studio.scripts', 'studio.script', 'studio.versions', 'usage.summary']);
+const READS = new Set(['brands.list', 'brands.presets', 'swipe.list', 'swipe.get', 'swipe.tags', 'swipe.folders', 'swipe.kits', 'swipe.transcript', 'studio.voices', 'studio.hooks', 'studio.scripts', 'studio.script', 'studio.versions', 'usage.summary', 'posts.list']);
 /** Every window refreshes its library views after a write, wherever it came from. */
 export function libraryChangedEvent(): void {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('director:event:library:changed', {});

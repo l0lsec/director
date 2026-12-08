@@ -142,6 +142,40 @@ export default async function () {
     // Stat: the number grows as it counts, then holds.
     const s1 = accent(await rows(10.35)), s2 = accent(await rows(11.6)), s3 = accent(await rows(13));
     assert(s1 < s2 && Math.abs(s2 - s3) / s3 < 0.05, `stat accent pixels ${s1} < ${s2} ~ ${s3}`);
+    // Stat digits: at three moments of the count-up the app's frame is compared, inside the number's box, with
+    // reference drawings of the number the count-up should show then (computed here from its easing) and of a wrong one.
+    const statClip = (await motionClips(win)).find((c) => c.motion.type === 'stat');
+    const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+    const shownAt = (rel) => { const p = ease((rel - 0.15) / 0.9); return p >= 1 ? statClip.motion.value : Math.round(statClip.motion.value * p); };
+    const fmt = (v) => `${statClip.motion.prefix ?? ''}${v.toLocaleString('en-US')}${statClip.motion.suffix ?? ''}`;
+    const digits = [];
+    for (const t of [10.45, 10.7, 11.6]) {
+      const rel = t - statClip.start / S, v = shownAt(rel), wrongV = v >= 40 ? v - 20 : v + 20;
+      const r = await win.evaluate(async ({ t, rel, dur, spec, expected, wrong }) => {
+        const { lib } = globalThis.__directorMedia;
+        await globalThis.__motionRows(t);
+        const comp = globalThis.__mcomp, W = comp.width, H = comp.height, app = comp.readPixels(0, 0, W, H);
+        const ref = (text) => {
+          const cv = new OffscreenCanvas(W, H), c = cv.getContext('2d');
+          c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+          const f = lib.motionFrame(spec, rel, dur);
+          lib.drawMotion(c, spec, { ...f, stat: { ...f.stat, shown: text } }, W, H);
+          return c.getImageData(0, 0, W, H).data;
+        };
+        const a = ref(expected), b = ref(wrong);
+        // The number's box: accent-colored pixels in either reference (the digits are drawn in the accent color).
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (const img of [a, b]) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const i = (y * W + x) * 4;
+          if (Math.abs(img[i] - 245) < 30 && Math.abs(img[i + 1] - 184) < 35 && Math.abs(img[i + 2] - 61) < 45 && y < H * 0.6) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        const diff = (img) => { let d = 0, n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * W + x) * 4; d += Math.abs(app[i] - img[i]) + Math.abs(app[i + 1] - img[i + 1]) + Math.abs(app[i + 2] - img[i + 2]); n += 3; } return d / Math.max(1, n); };
+        return { box: [x0, y0, x1, y1], expected: diff(a), wrong: diff(b) };
+      }, { t, rel, dur: (statClip.out - statClip.in) / S, spec: statClip.motion, expected: fmt(v), wrong: fmt(wrongV) });
+      assert(r.box[2] > r.box[0] && r.expected < 6 && r.expected * 3 < r.wrong, `at ${t} s the app shows ${fmt(v)}: differs ${r.expected.toFixed(2)} from it and ${r.wrong.toFixed(2)} from ${fmt(wrongV)}`);
+      digits.push(`${fmt(v)} at ${rel.toFixed(2)} s (${r.expected.toFixed(1)} vs ${r.wrong.toFixed(1)} for ${fmt(wrongV)})`);
+    }
+    notes.push(`stat digits match the count-up: ${digits.join(', ')}`);
     // Title: no highlight until the words have landed.
     const t1 = accent(await rows(15.3)), t2 = accent(await rows(18.5));
     assert(t1 === 0 && t2 > 500, `title highlight ${t1} then ${t2}`);
@@ -195,6 +229,29 @@ export default async function () {
     assert(/needs a number/.test(bad.error ?? ''), `agent error: ${JSON.stringify(bad).slice(0, 200)}`);
     await client.close();
     notes.push('MCP add_motion');
+
+    // 7. Ideas from what was said: a transcript with a list and a number; the panel lists both and adds one where it is said.
+    await win.evaluate(() => globalThis.__directorEditCmd.setEdit({ panel: 'motion' }));
+    await win.waitForSelector('[data-testid="motion-ideas"]');
+    const lines = ['Here are 3 rules.', 'First, ship weekly.', 'Second, keep it short.', 'Third, end on a lesson.', '40% of viewers leave in 3 seconds.'];
+    await win.evaluate((lines) => {
+      const d = globalThis.__directorProject().doc;
+      const voice = d.lanes.find((l) => l.kind === 'voice').clips[0];
+      const words = []; let t = 1e6;
+      for (const line of lines) { for (const w of line.split(' ')) { words.push({ text: w, start: t, end: t + 300_000 }); t += 350_000; } t += 500_000; }
+      globalThis.__directorProjectApply([{ op: 'setMeta', patch: { transcript: [{ mediaId: voice.mediaId, language: 'en', words }] } }], 'transcript');
+    }, lines);
+    await win.waitForFunction(() => document.querySelectorAll('[data-testid="motion-idea"]').length === 2);
+    const kinds = await win.$$eval('[data-testid="motion-idea"]', (els) => els.map((e) => `${e.dataset.type}: ${e.textContent}`));
+    assert(/^list: 0:01\.0List/.test(kinds[0]) && /Lists 3 points/.test(kinds[0]) && /^stat: /.test(kinds[1]) && /Says a number: 40%/.test(kinds[1]), `ideas: ${kinds.join(' | ')}`);
+    const statIdea = await win.evaluate(() => globalThis.__directorMotion.ideas(globalThis.__directorAnalysis.timelineWords(globalThis.__directorProject().doc)).find((i) => i.type === 'stat'));
+    await (await win.$$('[data-testid="motion-idea-add"]'))[1].click();
+    await win.waitForFunction(() => globalThis.__directorProject().undoLabel === 'Add stat');
+    const placed = (await motionClips(win)).find((c) => c.motion.type === 'stat' && c.motion.value === 40);
+    assert(placed && Math.abs(placed.start - statIdea.start) < 40_000 && placed.motion.suffix === '%' && placed.lane === 'graphics', `idea placed where it is said: ${placed?.start} vs ${statIdea.start}`);
+    const buttons = await win.$$eval('[data-testid="motion-idea-add"]', (b) => b.map((x) => x.textContent));
+    assert(buttons[1] === 'Added' && buttons[0] === 'Add', `buttons after adding: ${buttons}`);
+    notes.push(`ideas from a transcript: list and stat listed, the stat added at ${(placed.start / S).toFixed(2)} s where "40%" is said`);
     return `${unit}; ${notes.join('; ')}; screenshots in ${shots}`;
   } finally { await app.close(); }
 }

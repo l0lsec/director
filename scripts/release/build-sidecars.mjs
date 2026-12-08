@@ -89,7 +89,8 @@ const JOBS = String(cpus().length);
 const FLAGS = `-arch arm64 -mmacosx-version-min=${TARGET} -ffile-prefix-map=${WORK}=${MAPPED}`;
 const LDFLAGS = `-arch arm64 -mmacosx-version-min=${TARGET}`;
 const ENV = {
-  PATH: [join(VENV, 'bin'), dirname(realBin('cmake')), dirname(realBin('pkg-config')), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':'),
+  // cmake and pkg-config are only needed when a step builds; a fully cached run works without them.
+  PATH: [join(VENV, 'bin'), ...['cmake', 'pkg-config'].map((n) => { try { return dirname(realBin(n)); } catch { return null; } }).filter(Boolean), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':'),
   HOME: process.env.HOME, TMPDIR: process.env.TMPDIR ?? '/tmp', LANG: 'C', LC_ALL: 'C',
   ...(process.env.DEVELOPER_DIR ? { DEVELOPER_DIR: process.env.DEVELOPER_DIR } : {}),
   SDKROOT: SDK, MACOSX_DEPLOYMENT_TARGET: TARGET,
@@ -221,6 +222,7 @@ for (const step of STEPS) {
   const p = join(PREFIX, step.id), b = join(BUILD, step.id), stamp = join(STAMPS, step.id);
   if (!FORCE && existsSync(stamp) && readFileSync(stamp, 'utf8') === chain && existsSync(p)) { log(`${c.name} ${c.version}: up to date`); continue; }
   log(`${c.name} ${c.version}: building`);
+  realBin('cmake'); realBin('pkg-config');
   rmSync(stamp, { force: true });
   rmSync(p, { recursive: true, force: true });
   rmSync(b, { recursive: true, force: true });

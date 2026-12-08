@@ -54,6 +54,6 @@ export default async function () {
     const act = await win.evaluate(() => globalThis.__directorAgent.state().activity);
     assert(act.some((a) => a.client === 'Claude Code' && a.tool === 'add_effect' && a.status === 'applied'), `activity ${JSON.stringify(act.slice(0, 3))}`);
     const st = await call(win, 'mcp:status', {});
-    return `MCP lists all ${listed.length} catalog tools with annotations (same as the app and HTTP), 5 resources and 5 prompts; reads match the live project (${tl.lanes.length} lanes, 45 words, revision ${tl.revision}); add_effect landed in the window as one undo step "${label}"; errors say how to fix; mode ${st.mode}`;
+    return `MCP lists all ${listed.length} catalog tools with annotations (same as the app and HTTP), ${resources.length} resources and ${prompts.length} prompts; reads match the live project (${tl.lanes.length} lanes, 45 words, revision ${tl.revision}); add_effect landed in the window as one undo step "${label}"; errors say how to fix; mode ${st.mode}`;
   } finally { await s.close(); }
 }

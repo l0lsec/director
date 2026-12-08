@@ -43,7 +43,7 @@ const WORKFLOW = [
   'Rough cut: auto_cut (pauses, fillers), cut_words (remove phrases by text), delete_range, or make_reel for the whole automatic pass.',
   'Shape: split, trim_clip, move_clip, roll_edit, slip_clip; set_speed; freeze_frame; detach_audio for J and L cuts.',
   'Polish: add_effect (color, zoom punch-ins, vignette, LUT), copy_effects, set_transition, set_layout, set_keyframes for motion.',
-  'Words on screen: add_text for titles, generate_captions then style_captions, add_motion for animated stats, lists, titles, bar charts and flows.',
+  'Words on screen: add_text for titles, generate_captions then style_captions, add_motion for animated stats, lists, titles, bar charts and flows (suggest_motion finds them in what was said).',
   'Sound: import_media music, add_clip to the music lane, set_audio (volume, fades, duckUnderVoice), detect_beats to cut on the beat.',
   'Check: render_contact_sheet, analyze_pacing (optionally against a swipe reference), then export_video and get_export_status.',
   'Every edit is one undo step. Use dryRun to preview, batch for several edits at once, expectRevision to avoid clobbering the person\'s own changes.',

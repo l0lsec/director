@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { clipEnd, type FaceSample, type Project } from '@director/engine';
-import { findMoments, timelineWords, DEFAULT_CAPTIONS, MOMENT_LENGTHS, type Moment } from '@director/analysis';
-import { planShort, shortName, type MadeShort, type MakeShortsOptions, type ShortSpec } from '@director/agent';
+import { findMoments, snapMoment, timelineWords, DEFAULT_CAPTIONS, MOMENT_LENGTHS, type Moment } from '@director/analysis';
+import { loadResults, recordMadeShort } from './posts';
+import { planShort, shortName, type MadeShort, type MakeShortsOptions, type ShortOptions, type ShortSpec } from '@director/agent';
 import type { DroppedMoment } from '@director/ai';
 import { invoke } from '../../../shell/bridge';
 import { useShell } from '../../../shell/store';
@@ -19,7 +20,7 @@ export type Picker = 'claude' | 'local';
 export type LengthKey = keyof typeof MOMENT_LENGTHS;
 
 export interface FindOptions { count: number; length: LengthKey; picker: Picker; goal?: string }
-export interface MadeEntry extends MadeShort { doc: Project; trashed?: boolean }
+export interface MadeEntry extends MadeShort { doc: Project; trashed?: boolean; postId?: string }
 
 interface ShortsState {
   phase: 'idle' | 'transcribing' | 'finding' | 'review' | 'making' | 'done';
@@ -71,7 +72,9 @@ export async function findShortMoments(o: FindOptions): Promise<Moment[]> {
       const r = await invoke('claude:moments', { words: words.map((w) => ({ text: w.text, start: w.start, end: w.end })), count: o.count, minSec: range.minSec, maxSec: range.maxSec, goal: o.goal || undefined, brandId });
       ({ moments, dropped, costUsd } = r);
     } else {
-      moments = findMoments(words, { count: o.count, ...range });
+      // Ranked with what this brand's posted shorts showed, once there are enough of them.
+      const { model } = await loadResults();
+      moments = findMoments(words, { count: o.count, ...range }, model?.ready ? model : null);
     }
     const p = useProject.getState();
     set({ phase: 'review', moments, keep: moments.map((m) => m.id), titles: {}, dropped, costUsd, pickedBy: o.picker, sourceId: doc.id, sourceDir: p.dir, sourceName: doc.name, sourceRevision: p.revision, progress: null });
@@ -103,6 +106,7 @@ export async function makeShorts(specs: ShortSpec[], o: MakeShortsOptions, onPro
   const projectDir = useProject.getState().dir ?? undefined;
   const captionStyle = o.captionStyle ?? ((await invoke('settings:get', { key: 'captions.style' })) as string | null) ?? DEFAULT_CAPTIONS.styleId;
   const faces: Record<string, FaceSample[]> = {};
+  const speakers: NonNullable<ShortOptions['speakers']> = {};
   if (o.reframe !== false) {
     // Wide camera media under any of the stretches.
     const ids = new Set<string>();
@@ -115,27 +119,37 @@ export async function makeShorts(specs: ShortSpec[], o: MakeShortsOptions, onPro
       onProgress?.({ done: 0, total: specs.length, label: `Finding the speaker in ${doc.media[id]!.name}${ids.size > 1 ? ` (${++i} of ${ids.size})` : ''}` });
       // Without face tracking (no face, or the tracker is unavailable) the short is centred instead.
       try { faces[id] = await invoke('video:faces', { path: doc.media[id]!.path, projectDir }); } catch (e) { console.warn('[shorts] face tracking', e); }
+      // Two or more people in most of the frames: watch whose lips move, so each short cuts to whoever is talking.
+      const track = faces[id];
+      if (o.speakers !== false && track?.length && track.filter((s) => s.faces.length >= 2).length >= track.length * 0.3) {
+        onProgress?.({ done: 0, total: specs.length, label: `Seeing who talks when in ${doc.media[id]!.name}` });
+        try { speakers[id] = await invoke('video:speakers', { path: doc.media[id]!.path, projectDir }); } catch (e) { console.warn('[shorts] speaker tracking', e); }
+      }
     }
   }
   const first = await nextIndex(doc.name);
+  const words = timelineWords(doc);
   const made: MadeEntry[] = [];
   for (const [i, spec] of specs.entries()) {
     const index = first + i;
     onProgress?.({ done: i, total: specs.length, label: `Making short ${i + 1} of ${specs.length}${spec.title ? `: ${spec.title}` : ''}` });
-    const { doc: short, report } = planShort(doc, spec, { index, captionStyle, hookTitle: o.hookTitle, faces, name: shortName(doc.name, index, spec.title?.trim() || `${clock(spec.start)} to ${clock(spec.end)}`) });
+    const { doc: short, report } = planShort(doc, spec, { index, captionStyle, hookTitle: o.hookTitle, faces, speakers, name: shortName(doc.name, index, spec.title?.trim() || `${clock(spec.start)} to ${clock(spec.end)}`) });
     const saved = await invoke('project:createFrom', { doc: short });
+    // Remember what the short was made from, so its results (once posted) can teach the next picks.
+    const from = snapMoment(words, spec.start, spec.end, { count: 1, minSec: 1, maxSec: 3600 });
+    const postId = await recordMadeShort({ title: spec.title?.trim() || report.title || short.name, projectDir: saved.dir, durationUs: report.durationUs, features: { parts: from?.parts ?? [], score: from?.score, hook: from?.hook, sourceStart: spec.start, sourceEnd: spec.end, source: doc.name } });
     let exportJobId: string | undefined, path: string | undefined;
     if (o.exportPreset) {
       path = await exportPath(`${exportFileStem(short.name)}.mp4`);
       exportJobId = enqueueExport(short, o.exportPreset, path, { loudness: true });
     }
-    made.push({ dir: saved.dir, report, doc: short, ...(exportJobId ? { exportJobId, exportPath: path } : {}) });
+    made.push({ dir: saved.dir, report, doc: short, ...(postId ? { postId } : {}), ...(exportJobId ? { exportJobId, exportPath: path } : {}) });
   }
   onProgress?.({ done: specs.length, total: specs.length, label: 'Done' });
   return made;
 }
 
-export interface MakeChoices { captionStyle?: string; hookTitle: boolean; reframe: boolean; exportPreset?: string }
+export interface MakeChoices { captionStyle?: string; hookTitle: boolean; reframe: boolean; speakers?: boolean; exportPreset?: string }
 
 /** The panel's Make step: the kept moments, with the titles as edited, in time order. */
 export async function makeChosenShorts(c: MakeChoices): Promise<MadeEntry[]> {
@@ -149,7 +163,7 @@ export async function makeChosenShorts(c: MakeChoices): Promise<MadeEntry[]> {
   set({ phase: 'making', error: null, progress: { done: 0, total: chosen.length, label: 'Starting' } });
   try {
     const specs = chosen.map((m) => ({ start: m.start, end: m.end, title: (s.titles[m.id] ?? m.title).trim() }));
-    const made = await makeShorts(specs, { captionStyle: c.captionStyle, hookTitle: c.hookTitle, reframe: c.reframe, exportPreset: c.exportPreset }, (p) => set({ progress: p }));
+    const made = await makeShorts(specs, { captionStyle: c.captionStyle, hookTitle: c.hookTitle, reframe: c.reframe, speakers: c.speakers, exportPreset: c.exportPreset }, (p) => set({ progress: p }));
     set({ phase: 'done', made: [...made, ...useShorts.getState().made.filter((x) => !made.some((y) => y.dir === x.dir))], progress: null });
     toast(`${made.length} short${made.length === 1 ? '' : 's'} made as new projects${c.exportPreset ? ' and queued for export' : ''}.`, 'ok');
     return made;

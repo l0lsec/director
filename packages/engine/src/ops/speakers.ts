@@ -25,6 +25,11 @@ export interface SpeakerLayoutInput {
   faceY?: number;
   /** Close shots start this much in from the whole panel, leaving room to center a face near its edge (default 1.08). */
   soloZoom?: number;
+  /**
+   * How shots of everyone share the frame: side by side in columns, or stacked in rows. Default: rows in a tall
+   * frame (taller than 4:5), where columns would be thin slivers; columns otherwise.
+   */
+  stack?: 'columns' | 'rows';
 }
 
 export const SPEAKER_LANE = 'Speakers';
@@ -74,6 +79,7 @@ export function speakerLayoutOps(doc: Project, clipId: string, input: SpeakerLay
   const frame = (1e6 * doc.canvas.fps.den) / doc.canvas.fps.num;
   const toTl = (s: number) => Math.round(Math.round((base.start + (s - base.in)) / frame) * frame);
   const P = input.panels.length;
+  const rows = (input.stack ?? (H > W * 1.25 ? 'rows' : 'columns')) === 'rows';
   const shots = input.shots
     .map((s) => ({ ...s, start: Math.max(base.in, s.start), end: Math.min(base.out, s.end) }))
     .filter((s) => s.end > s.start);
@@ -102,7 +108,8 @@ export function speakerLayoutOps(doc: Project, clipId: string, input: SpeakerLay
   const label = (p: number) => names[p] || `Person ${p + 1}`;
   let made = 0;
   const add = (laneId: string, s: { start: number; end: number }, place: Pick<Clip, 'transform' | 'fit'>, panel: number, name: string) => {
-    const start = toTl(s.start), end = toTl(s.end);
+    // Frame-snapped, but never past the clip itself (its ends need not sit on frame boundaries).
+    const start = Math.max(base.start, toTl(s.start)), end = Math.min(clipEnd(base), toTl(s.end));
     if (end - start < frame / 2) return;
     const clip = newClip({
       kind: 'media', mediaId: base.mediaId, start, in: base.in + (start - base.start), out: base.in + (end - base.start), name,
@@ -119,9 +126,9 @@ export function speakerLayoutOps(doc: Project, clipId: string, input: SpeakerLay
       add(laneIds[0]!, s, windowTransform(win, src, { width: W, height: H }, { x: 0, y: 0, w: W, h: H }), s.panel, `${label(s.panel)}${s.zoom > 1 ? ' (close)' : ''}`);
     } else {
       for (let p = 0; p < P; p++) {
-        const slot = { x: (W * p) / P, y: 0, w: W / P, h: H };
+        const slot = rows ? { x: 0, y: (H * p) / P, w: W, h: H / P } : { x: (W * p) / P, y: 0, w: W / P, h: H };
         const win = faceWindow(input.panels[p]!, s.faces?.[p] ?? input.faces[p] ?? null, src, slot.w / slot.h, 1, input.faceY);
-        add(laneIds[p] ?? laneIds[0]!, s, windowTransform(win, src, { width: W, height: H }, slot), p, `${label(p)} (side by side)`);
+        add(laneIds[p] ?? laneIds[0]!, s, windowTransform(win, src, { width: W, height: H }, slot), p, `${label(p)} (${rows ? 'stacked' : 'side by side'})`);
       }
     }
   }

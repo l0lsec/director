@@ -1,4 +1,4 @@
-import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, defaultMotion, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
+import { History, newClip, newLane, newProject, defaultAudio, makeTemplate, uid, defaultMotion, separateAudioOps, planUpscale, findClip, type Clip, type MediaRef, type Op, type Project, type Template } from '@director/engine';
 import { planShort, type AgentContext, type AgentHost, type Approval, type ApprovalRequest, type MadeShort } from '../src';
 
 const S = 1_000_000;
@@ -16,7 +16,7 @@ export function buildFixture(): Project {
   doc.lanes.splice(4, 0, newLane('broll', { id: 'lane_123', name: 'B-roll 2' }));
   doc.media = {
     media_1: media('media_1', 'camera.mp4', 'video', 20, { role: 'camera' }),
-    media_2: media('media_2', 'broll.mp4', 'video', 15, { role: 'broll', hasAudio: false }),
+    media_2: media('media_2', 'broll.mp4', 'video', 15, { role: 'broll', hasAudio: false, width: 960, height: 540 }),
     media_music: media('media_music', 'music.wav', 'audio', 60, { role: 'music' }),
     media_img: media('media_img', 'logo.png', 'image', 0, { role: 'image', hasAudio: false }),
     media_screen: media('media_screen', 'screen.mp4', 'video', 30, { role: 'screen', hasAudio: false }),
@@ -72,6 +72,17 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
   const exports: ReturnType<AgentHost['exportJobs']> = [];
   const files = new Map<string, string | Uint8Array>();
   const made: Array<{ dir: string; doc: Project; opts: unknown }> = [];
+  // Shorts made for the brand: four with views logged, two without.
+  const post = (id: string, title: string, views: number | null, parts: Array<{ label: string; points: number }>, durationUs: number) => ({
+    id, brandId: 'brand_1', title, projectDir: `/projects/${id}`, durationUs, platform: views == null ? null : 'instagram', url: null, posted: null, views, likes: views == null ? null : Math.round(views / 20), comments: null, shares: null, watchPct: null,
+    features: { parts }, created: `2026-12-0${id.slice(-1)}T00:00:00.000Z`, updated: `2026-12-0${id.slice(-1)}T00:00:00.000Z`, logged: views != null,
+  });
+  const q = { label: 'Opens with a question', points: 12 }, end = { label: 'Ends on a complete sentence', points: 8 };
+  const n = { label: 'Opens with a number', points: 6 };
+  const posts = [
+    post('post_1', 'Why nobody saves', null, [q, end], 24 * S), post('post_2', 'Three habits', 9000, [n, end], 41 * S), post('post_3', 'What would you do?', 31000, [q, end], 22 * S),
+    post('post_4', '5 apps I deleted', 7000, [n, end], 38 * S), post('post_5', 'Would you take the deal?', 28000, [q, end], 26 * S), post('post_6', 'My 3 rules', null, [n], 44 * S),
+  ];
   const host: Partial<AgentHost> = {
     info: () => ({ app: 'Director', version: 'test', mode: 'auto', projectDir: '/fixtures/project', workspace: 'edit' }),
     state: () => ({ playhead, playing: false, selection, inPoint: null, outPoint: null, workspace: 'edit' }),
@@ -90,6 +101,25 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
     saveTemplates: async (t) => { templates = t; ctx.env.templates = t; },
     renderFrame: async (_t, w) => ({ png: new Uint8Array([137, 80, 78, 71]), width: w, height: Math.round((w * 16) / 9) }),
     contactSheet: async (times, w) => ({ png: new Uint8Array([137, 80, 78, 71, times.length]), width: w, height: w }),
+    separateAudio: async (id, o) => {
+      const d = history.doc;
+      const c = findClip(d, id)!.clip;
+      const src = d.media[c.mediaId!]!;
+      const stem = (k: string, role: MediaRef['role']) => media(`${src.id}_${k}`, `${src.name} ${k}.wav`, 'audio', src.durationUs / S, { role });
+      const r = separateAudioOps(d, id, { voice: stem('voice', 'mic'), rest: stem('rest', 'music') }, o);
+      history.apply(r.ops, 'Separate voice and music'); rev++;
+      return { voiceClip: r.voiceClip, restClip: r.restClip, restDb: o.restDb ?? -12, seconds: src.durationUs / S };
+    },
+    upscale: async (id, scale) => {
+      const d = history.doc;
+      const c = findClip(d, id)!.clip;
+      const m = d.media[c.mediaId!]!;
+      const plan = planUpscale(m, d.canvas, c);
+      const s = scale ?? (plan.ok ? plan.scale : 2);
+      const up: MediaRef = { ...m, id: `${m.id}_up${s}`, hash: `hash_up_${m.id}`.padEnd(16, '0').slice(0, 16), path: `/cache/${m.id}-upscaled-${s}x.mov`, name: `${m.name} (upscaled ${s}x)`, width: Math.round(m.width! * s), height: Math.round(m.height! * s) };
+      history.apply([...(d.media[up.id] ? [] : [{ op: 'addMedia' as const, media: up }]), { op: 'updateClip', id, patch: { mediaId: up.id } }], `Upscale ${s}x`); rev++;
+      return { scale: s, width: up.width!, height: up.height!, from: `${m.width}x${m.height}` };
+    },
     exportVideo: async (o) => { const j = { id: `exp_${exports.length + 1}`, status: 'queued', progress: 0, path: `/exports/${o.fileName ?? 'Fixture reel.mp4'}` }; exports.push(j); return { jobId: j.id, path: j.path }; },
     exportJobs: () => exports,
     cancelExport: async (id) => exports.some((j) => j.id === id),
@@ -102,6 +132,14 @@ export function makeCtx(doc: Project = buildFixture(), opts: { approve?: (r: App
     audioLibrary: async () => [{ path: '/music/upbeat.mp3', name: 'upbeat', folder: '/music', durationUs: 90 * S, kind: 'music' }],
     activeBrand: () => 'brand_1',
     library: async (method: string, ...args: unknown[]) => {
+      if (method === 'posts.list') return posts.map((p) => ({ ...p }));
+      if (method === 'posts.update') {
+        const p = posts.find((x) => x.id === args[1]);
+        if (!p) throw Object.assign(new Error('post not found in this brand'), { code: 'NOT_FOUND' });
+        Object.assign(p, args[2] as object, { updated: '2026-12-08T00:00:01.000Z' });
+        p.logged = p.views != null;
+        return { ...p };
+      }
       if (method === 'swipe.list') return [{ id: 'ref_123', title: 'Reference', views: 1000, likes: 50, tags: [], durationUs: 30 * S, analysis: { pacing: { durationSec: 30, shotCount: 12, avgShotSec: 2.5, medianShotSec: 2.4, longestShotSec: 4, cutsPerMin: 22, firstCutSec: 1.1, wordCount: 80, wordsPerSec: 2.7, wpm: 160, speechRatio: 0.85 } } }];
       if (method === 'swipe.get') return args[1] === 'ref_123' ? { id: 'ref_123', title: 'Reference', path: '/secret/ref.mp4', analysis: { pacing: { durationSec: 30, shotCount: 12, avgShotSec: 2.5, medianShotSec: 2.4, longestShotSec: 4, cutsPerMin: 22, firstCutSec: 1.1, wordCount: 80, wordsPerSec: 2.7, wpm: 160, speechRatio: 0.85 } } } : null;
       if (method === 'swipe.transcript') return null;

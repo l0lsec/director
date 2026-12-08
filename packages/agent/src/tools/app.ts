@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EXPORT_PRESETS, makeTemplate, timelineDuration, guessRole, type Op } from '@director/engine';
+import { EXPORT_PRESETS, makeTemplate, timelineDuration, guessRole, planUpscale, type Op } from '@director/engine';
 import { captionsToSubtitles, timelineWords } from '@director/analysis';
 import { AgentError, defineAct, defineRead, labelFor, noProject, type AgentContext, type ToolDef } from '../core';
 import { Ref, Seconds, clipRef, sec, us } from '../units';
@@ -158,6 +158,34 @@ export function appTools(): ToolDef[] {
     }),
     defineAct({ name: 'remove_background', title: 'Remove background', group: 'media', mutates: true, description: 'Cut the person out of a video clip (on-device segmentation) so lanes below show behind them. Takes a while on long clips.', input: { clip: Ref }, examples: [{ args: { clip: 'clip_camera' } }], describe: () => 'Remove background', run: async (ctx, a) => { needClip(ctx, a.clip, true); if (!(await host(ctx, 'removeBackground')(a.clip))) throw new AgentError('PROCESSING_FAILED', 'Background removal did not finish. Nothing changed.', undefined); return { ok: true, revision: ctx.revision() }; } }),
     defineAct({ name: 'stabilize', title: 'Stabilize', group: 'media', mutates: true, description: 'Smooth out handheld shake in a video clip (two-pass); the stabilized copy replaces the clip\'s source. smoothing 1 to 100 (default 15).', input: { clip: Ref, smoothing: z.number().int().min(1).max(100).optional() }, examples: [{ args: { clip: 'clip_broll' } }], describe: () => 'Stabilize', run: async (ctx, a) => { needClip(ctx, a.clip, true); if (!(await host(ctx, 'stabilize')(a.clip, a.smoothing))) throw new AgentError('PROCESSING_FAILED', 'Stabilizing did not finish. Nothing changed.', undefined); return { ok: true, revision: ctx.revision() }; } }),
+    defineAct({
+      name: 'separate_audio', title: 'Separate voice and music', group: 'audio', mutates: true,
+      description: 'Split a clip\'s sound into the voice and everything else (music, room, effects) with this Mac\'s voice isolation model. The voice goes on a Voice lane and the rest on a Music lane at restDb (default -12 dB), in sync and linked to the clip, whose own sound is muted. One undo step; doing it again replaces the earlier parts. Turn the music up or down later with set_clip on the rest clip (audio.gainDb).',
+      input: { clip: Ref, restDb: z.number().min(-60).max(6).optional().describe('Level of the music and background part in dB (default -12; 0 keeps it as loud as before)') },
+      examples: [{ args: { clip: 'clip_camera', restDb: -18 } }],
+      describe: (a) => `Separate voice and music${a.restDb != null ? ` (music at ${a.restDb} dB)` : ''}`,
+      run: async (ctx, a) => {
+        const { media, clip } = needClip(ctx, a.clip);
+        if (!media.hasAudio) throw new AgentError('NO_AUDIO', 'That clip has no sound to separate.', undefined);
+        if ((clip.meta as { stem?: string } | undefined)?.stem) throw new AgentError('ALREADY_SEPARATED', 'That clip is already one of the separated parts.', 'Separate the original clip (the muted one) again to replace its parts.');
+        const r = await host(ctx, 'separateAudio')(a.clip, { restDb: a.restDb });
+        return { voiceClip: r.voiceClip, restClip: r.restClip, restDb: r.restDb, seconds: r.seconds, revision: ctx.revision() };
+      },
+    }),
+    defineAct({
+      name: 'upscale', title: 'Upscale a video clip', group: 'media', mutates: true,
+      description: 'Swap a low-resolution video clip to a sharper copy made on this Mac (Apple super resolution, 2x or 1.5x). Without scale it picks 2x when the frame enlarges the clip 1.75x or more, else 1.5x, and refuses clips that already have enough pixels or are larger than the upscaler takes (1280 px on the longest side). One undo step.',
+      input: { clip: Ref, scale: z.union([z.literal(2), z.literal(1.5)]).optional().describe('2 or 1.5; leave out to pick from how much the frame enlarges the clip') },
+      examples: [{ args: { clip: 'clip_broll' } }],
+      describe: (a) => `Upscale${a.scale ? ` ${a.scale}x` : ''}`,
+      run: async (ctx, a) => {
+        const { doc, clip, media } = needClip(ctx, a.clip, true);
+        const plan = planUpscale(media, doc.canvas, clip);
+        if (!plan.ok && !(a.scale && plan.code === 'SHARP_ENOUGH')) throw new AgentError(plan.code, plan.reason, plan.code === 'SHARP_ENOUGH' ? 'Pass scale to upscale anyway.' : undefined);
+        const r = await host(ctx, 'upscale')(a.clip, a.scale);
+        return { ...r, revision: ctx.revision() };
+      },
+    }),
 
     // Render
     defineRead({

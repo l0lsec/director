@@ -30,6 +30,10 @@ export interface AgentHost {
   /** Make each stretch of the open timeline into its own short project (the open project does not change). */
   makeShorts?(shorts: ShortSpec[], opts: MakeShortsOptions): Promise<MadeShort[]>;
   stabilize(clipId: string, smoothing?: number): Promise<boolean>;
+  /** Split a clip's sound into the voice (Voice lane) and the rest (Music lane at restDb), muting the clip's own sound. */
+  separateAudio?(clipId: string, opts: { restDb?: number }): Promise<{ voiceClip: string; restClip: string; restDb: number; seconds: number }>;
+  /** Swap a video clip to a sharper upscaled copy; scale is picked from the frame when left out. */
+  upscale?(clipId: string, scale?: 2 | 1.5): Promise<{ scale: number; width: number; height: number; from: string }>;
 
   renderFrame(tUs: number, width: number): Promise<{ png: Uint8Array; width: number; height: number }>;
   contactSheet(timesUs: number[], width: number, columns: number): Promise<{ png: Uint8Array; width: number; height: number }>;
@@ -75,5 +79,5 @@ export interface SpeakerLayoutRequest {
   from?: number; to?: number; minShot?: number; maxShot?: number; punchIn?: number; splitOnExchange?: boolean; reactionEvery?: number; names?: string[]; dryRun?: boolean;
 }
 
-export interface MakeShortsOptions { captionStyle?: string; hookTitle?: boolean; reframe?: boolean; exportPreset?: string }
+export interface MakeShortsOptions { captionStyle?: string; hookTitle?: boolean; reframe?: boolean; speakers?: boolean; exportPreset?: string }
 export interface MadeShort { dir: string; report: ShortReport; exportJobId?: string; exportPath?: string }

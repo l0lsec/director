@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sentences, findMoments, scoreRange, snapMoment, titleFrom, BASE_SCORE, MOMENT_LENGTHS, type MomentWord } from '../src';
+import { sentences, findMoments, scoreRange, snapMoment, titleFrom, learnAudience, BASE_SCORE, MOMENT_LENGTHS, type MomentWord, type PostOutcome } from '../src';
 
 /**
  * A synthetic talk: paragraphs of sentences, each word timed from its length, short gaps between
@@ -178,5 +178,39 @@ describe('snapMoment', () => {
     expect(snapMoment(words, 9e6, 5e6)).toBeNull();
     expect(snapMoment(words, 0, 500_000)).toBeNull();
     expect(snapMoment([], 0, 9e9)).toBeNull();
+  });
+});
+
+describe('moments ranked by what the audience watched', () => {
+  const { words, spans } = talk(PARAGRAPHS);
+  const o = { count: 2, minSec: 25, maxSec: 45 };
+  // Paragraph 1 opens with a question, paragraph 3 with a number ("first three clients"); both open with a strong line.
+  const Q = { label: 'Opens with a question', points: 12 }, STRONG = { label: 'Opens with a number', points: 6 };
+  const post = (id: string, views: number, parts: PostOutcome['parts']): PostOutcome => ({ id, title: id, views, parts, durationSec: 40 });
+  const favouring = (good: PostOutcome['parts'][number], bad: PostOutcome['parts'][number]) => learnAudience([
+    post('g1', 90000, [good]), post('g2', 80000, [good]), post('g3', 85000, [good]), post('b1', 4000, [bad]), post('b2', 5000, [bad]), post('b3', 4500, [bad]),
+  ]);
+  const top = (ms: ReturnType<typeof findMoments>) => ms[0]!.firstWord;
+
+  it('adds a "Your audience" part that moves the moments this audience watched to the top, and keeps the sum honest', () => {
+    const plain = findMoments(words, o);
+    expect(plain.every((m) => !m.parts.some((p) => p.label.startsWith('Your audience')))).toBe(true);
+    const strong = findMoments(words, o, favouring(STRONG, Q));
+    const question = findMoments(words, o, favouring(Q, STRONG));
+    expect(top(strong)).toBe(spans[3]!.first);
+    expect(top(question)).toBe(spans[1]!.first);
+    const fan = strong[0]!.parts.find((p) => p.label.startsWith('Your audience'))!;
+    expect(fan.points).toBeGreaterThan(0);
+    expect(fan.label).toMatch(/^Your audience \(most like "g\d" \d+k and "g\d" \d+k views; typical \d+k\)$/);
+    const q = strong.find((m) => m.firstWord === spans[1]!.first);
+    if (q) expect(q.parts.find((p) => p.label.startsWith('Your audience'))!.points).toBeLessThan(0);
+    for (const m of [...strong, ...question]) expect(m.score).toBe(Math.max(0, Math.min(100, BASE_SCORE + m.parts.reduce((n, p) => n + p.points, 0))));
+  });
+
+  it('changes nothing until the model is ready, and snaps Claude ranges with it too', () => {
+    const notYet = learnAudience([post('g1', 90000, [Q]), post('b1', 4000, [STRONG])]);
+    expect(findMoments(words, o, notYet)).toEqual(findMoments(words, o));
+    const m = snapMoment(words, spans[1]!.start, spans[1]!.end, o, { audience: favouring(Q, STRONG) })!;
+    expect(m.parts.at(-1)!.label).toMatch(/^Your audience \(most like "g\d"/);
   });
 });

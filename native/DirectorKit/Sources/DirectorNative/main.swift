@@ -18,7 +18,7 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 
 let args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else {
-    fail("usage: director-native <version|devices|listen|screen-record|segment|faces> [options]", code: 2)
+    fail("usage: director-native <version|devices|listen|screen-record|segment|faces|isolate|upscale> [options]", code: 2)
 }
 let rest = Array(args.dropFirst())
 
@@ -44,6 +44,10 @@ case "segment":
     runSegment(rest)
 case "faces":
     runFaces(rest)
+case "isolate":
+    runIsolate(rest)
+case "upscale":
+    runUpscale(rest)
 default:
     fail("unknown command: \(command)", code: 2)
 }

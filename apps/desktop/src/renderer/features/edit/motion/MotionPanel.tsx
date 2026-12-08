@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   MOTION_INFO, MOTION_TYPES, MOTION_DURATION, convertMotion, formatDuration, insertClipOps, itemsFromText, itemsToText, laneOfKind,
-  motionFromText, motionProblems, motionSummary, newClip, snapToFrame, type Clip, type MotionSpec, type MotionType,
+  motionFromText, motionIdeas, motionProblems, motionSummary, newClip, snapToFrame, type Clip, type MotionIdea, type MotionSpec, type MotionType,
 } from '@director/engine';
+import { timelineWords } from '@director/analysis';
+import { seek } from '../player';
 import { useProject } from '../../project/store';
 import { getEdit, setEdit } from '../store';
 import { useShell } from '../../../shell/store';
@@ -15,18 +17,45 @@ import './motion.css';
 const LENGTHS = [3, 4, 5, 6, 8, 10];
 const label = (m: MotionSpec) => `${MOTION_INFO[m.type].label}: ${motionSummary(m)}`.slice(0, 120);
 
-/** Put a motion graphic on the Graphics lane at the playhead (one undo step) and select it. */
-export function addMotion(m: MotionSpec, seconds = MOTION_DURATION / 1e6): string | null {
+/** Put a motion graphic on the Graphics lane at the playhead, or at `atUs` (one undo step), and select it. */
+export function addMotion(m: MotionSpec, seconds = MOTION_DURATION / 1e6, atUs?: number): string | null {
   const doc = useProject.getState().doc;
   if (!doc) return null;
   const problems = motionProblems(m);
   if (problems.length) { useShell.getState().toast(`That ${MOTION_INFO[m.type].noun} cannot be drawn yet: ${problems.join('; ')}.`, 'error'); return null; }
   const lane = laneOfKind(doc, 'graphics') ?? doc.lanes[0]!;
-  const clip = newClip({ kind: 'motion', start: snapToFrame(getEdit().t, doc.canvas.fps), in: 0, out: Math.round(seconds * 1e6), name: label(m), motion: m });
+  const clip = newClip({ kind: 'motion', start: snapToFrame(atUs ?? getEdit().t, doc.canvas.fps), in: 0, out: Math.round(seconds * 1e6), name: label(m), motion: m });
   if (!useProject.getState().apply(insertClipOps(doc, lane.id, clip, false), `Add ${MOTION_INFO[m.type].noun}`)) return null;
   setEdit({ selection: [clip.id] });
-  useShell.getState().toast(`Added a ${MOTION_INFO[m.type].noun} at ${formatDuration(clip.start)}. Edit it on the right; Cmd+Z takes it back.`, 'ok');
+  useShell.getState().toast(`Added a ${MOTION_INFO[m.type].noun} at ${formatDuration(clip.start)}. Edit it on the right.`, 'ok', { action: { label: 'Undo', run: () => useProject.getState().undo() } });
   return clip.id;
+}
+
+/** Ideas from what was said: each at its moment, with why, and an Add that places it there. */
+function Ideas({ seconds }: { seconds: number }) {
+  const doc = useProject((s) => s.doc);
+  const words = useMemo(() => (doc ? timelineWords(doc) : []), [doc?.transcript, doc?.lanes]);
+  const ideas = useMemo(() => motionIdeas(words), [words]);
+  const [added, setAdded] = useState<string[]>([]);
+  const key = (i: MotionIdea) => `${i.type}@${i.start}`;
+  return (
+    <div className="col motion-ideas" data-testid="motion-ideas">
+      <div className="panel-title" style={{ padding: '6px 0 0' }}>Ideas from what you said</div>
+      {!words.length && <p className="hint">Transcribe the voice (Cut, then Transcript) and ideas from what you said appear here: numbers, lists, steps and comparisons.</p>}
+      {words.length > 0 && !ideas.length && <p className="hint">Nothing said so far reads as a number, a list, steps or a comparison.</p>}
+      {ideas.map((i) => (
+        <div key={key(i)} className="motion-idea" data-testid="motion-idea" data-type={i.type}>
+          <button className="mini motion-idea-time" onClick={() => seek(i.start)} title="Go to where it is said">{formatDuration(i.start)}</button>
+          <div className="motion-idea-body">
+            <strong>{MOTION_INFO[i.type].label}</strong> <span className="hint">{i.why}</span>
+            <div className="motion-idea-said">{motionSummary(i.spec).slice(0, 90)}</div>
+          </div>
+          <button className="mini" data-testid="motion-idea-add" disabled={added.includes(key(i))} title={`Adds it at ${formatDuration(i.start)}, where it is said`}
+            onClick={() => { if (addMotion(i.spec, seconds, i.start)) setAdded([...added, key(i)]); }}>{added.includes(key(i)) ? 'Added' : 'Add'}</button>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function MotionPanel() {
@@ -56,6 +85,7 @@ export function MotionPanel() {
           </button>
         ))}
       </div>
+      <Ideas seconds={seconds} />
     </div>
   );
 }
@@ -130,4 +160,4 @@ function MotionFields({ clip }: { clip: Clip }) {
 registerEditPanel({ id: 'motion', label: 'Motion', component: MotionPanel, order: 27 });
 registerEditExtensions({ motion: (clip) => <MotionFields key={clip.id} clip={clip} /> });
 registerCommands([{ id: 'edit.motion', title: 'Add a motion graphic', group: 'Edit', description: 'Animated stat, list, title, bar chart or flow from text', run: () => { useShell.getState().setWorkspace('edit'); setEdit({ panel: 'motion' }); } }]);
-(globalThis as Record<string, unknown>).__directorMotion = { add: addMotion, fromText: motionFromText };
+(globalThis as Record<string, unknown>).__directorMotion = { add: addMotion, fromText: motionFromText, ideas: motionIdeas };
