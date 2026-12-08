@@ -39,7 +39,7 @@ configuration: --prefix=/director-build/prefix/ffmpeg --cc=clang --arch=aarch64 
 | vid.stab | 1.1.2 | GPL-2.0-or-later | https://github.com/georgmartius/vid.stab/archive/refs/tags/v1.1.2.tar.gz (SHA-256 `96db34d48a9e3aa13736a48744b56dfb76731ac9bb5193c716de8534c9fd709d`) | none (linked statically into libavfilter) |
 | FFmpeg | 8.0.1 | GPL-2.0-or-later | https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz (SHA-256 `05ee0b03119b45c0bdb4df654b96802e909e0a752f72e4fe3794f487229e5a41`) | ffmpeg, ffprobe, libavcodec.62.dylib, libavdevice.62.dylib, libavfilter.11.dylib, libavformat.62.dylib, libavutil.60.dylib, libswresample.6.dylib, libswscale.9.dylib |
 | whisper.cpp | 1.9.6 | MIT; includes ggml (MIT, covered by the whisper.cpp LICENSE) | https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.9.6.tar.gz (SHA-256 `7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445`) | libggml-base.1.dylib, libggml-blas.so, libggml-cpu-apple_m1.so, libggml-cpu-apple_m2_m3.so, libggml-cpu-apple_m4.so, libggml-metal.so, libggml.1.dylib, libwhisper.1.dylib, whisper-cli |
-| director-native | 0.1.3 | MIT | https://github.com/l0lsec/director/tree/v0.1.3/native/DirectorKit | director-native |
+| director-native | 0.1.4 | MIT | https://github.com/l0lsec/director/tree/v0.1.4/native/DirectorKit | director-native |
 | Electron | 45.3.0 | MIT (Chromium: see LICENSES.chromium.html next to the app) | https://github.com/electron/electron/tree/v45.3.0 | Director.app framework |
 <!-- sidecars:end -->
 
