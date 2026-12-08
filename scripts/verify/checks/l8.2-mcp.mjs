@@ -20,7 +20,7 @@ export default async function () {
     const tlRes = JSON.parse((await client.readResource({ uri: 'director://timeline' })).contents[0].text);
     assert(tlRes.name === doc0.name && tlRes.lanes.length === doc0.lanes.length && tlRes.lanes.some((l) => l.clips.some((c) => c.transform)), 'timeline resource is not the open project in full detail');
     const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
-    assert(prompts.length === 5 && prompts.includes('edit_reel') && prompts.includes('match_reference'), `prompts ${prompts}`);
+    assert(prompts.length === 6 && ['edit_reel', 'make_shorts', 'match_reference'].every((p) => prompts.includes(p)), `prompts ${prompts}`);
     const pr = await client.getPrompt({ name: 'edit_reel', arguments: { goal: 'teaches one prompting trick', length: '30' } });
     assert(/get_started/.test(pr.messages[0].content.text) && /30 seconds/.test(pr.messages[0].content.text), 'edit_reel prompt text');
     // 3. Reads return the live project.
