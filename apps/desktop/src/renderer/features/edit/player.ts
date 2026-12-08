@@ -33,10 +33,15 @@ export function attachPlayer(c: HTMLCanvasElement): Player {
 export function getPlayer(): Player | null { return player; }
 
 async function sync(doc: Project): Promise<void> {
-  if (!player) return;
+  const p = player;
+  if (!p) return;
   const v = useProject.getState().version;
-  if (v !== preparedVersion) { preparedVersion = v; await player.prepare(doc).catch(() => undefined); }
-  player.setDoc(doc);
+  if (v !== preparedVersion) { preparedVersion = v; await p.prepare(doc).catch(() => undefined); }
+  // Edits in quick succession each start a sync, and an older doc's prepare (fetching a LUT, say) can
+  // finish after a newer doc's. Only the doc that is still current may reach the player: the newer
+  // sync sets its own doc, so an older one landing last would leave the preview on a stale timeline.
+  if (player !== p || useProject.getState().doc !== doc) return;
+  p.setDoc(doc);
 }
 
 useProject.subscribe((s, prev) => { if (s.doc && s.doc !== prev.doc) void sync(s.doc); });
