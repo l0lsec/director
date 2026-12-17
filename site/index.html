@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Director: a video studio for talking-head content on the Mac</title>
+  <meta name="description" content="Write the script, read it off a teleprompter under your webcam, and let Director cut, caption, frame and export. Edit by chatting with Claude or over MCP. Everything runs on your Mac.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Director">
+  <meta property="og:description" content="A Mac video studio for talking-head content: teleprompter, editing by transcript, shorts from long videos, and AI editing over MCP. No subscription, no upload.">
+  <meta property="og:image" content="https://l0lsec.github.io/director/img/og.jpg">
+  <meta property="og:url" content="https://l0lsec.github.io/director/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151820'/%3E%3Cpath d='M12 9v14l11-7z' fill='%23f5b83d'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0e1014;
+      --bg-1: #151820;
+      --bg-2: #1c2029;
+      --bg-3: #252a35;
+      --text: #e8eaf0;
+      --text-dim: #9aa3b5;
+      --line: #2a303c;
+      --accent: #f5b83d;
+      --accent-ink: #1a1405;
+      --radius: 14px;
+      --wrap: 72rem;
+      --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+    a { color: var(--accent); }
+    a:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+    img { max-width: 100%; height: auto; display: block; }
+    code { font-family: var(--mono); font-size: .92em; }
+    .wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
+    .skip { position: absolute; left: -9999px; }
+    .skip:focus { left: 1rem; top: 1rem; background: var(--accent); color: var(--accent-ink); padding: .6rem 1rem; border-radius: 8px; z-index: 10; }
+
+    header.top { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 85%, transparent); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
+    header.top .wrap { display: flex; align-items: center; gap: 1.5rem; min-height: 64px; }
+    .brand { font: 700 1rem/1 var(--font); letter-spacing: .14em; color: var(--accent); text-decoration: none; margin-right: auto; display: inline-flex; align-items: center; min-height: 44px; }
+    nav.links { display: flex; gap: .25rem; }
+    nav.links a { color: var(--text-dim); text-decoration: none; padding: .6rem .75rem; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; }
+    nav.links a:hover { color: var(--text); background: var(--bg-2); }
+    @media (max-width: 680px) { nav.links .hide-sm { display: none; } }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 48px; padding: 0 1.35rem; border-radius: 10px; font-weight: 650; text-decoration: none; border: 1px solid var(--bg-3); color: var(--text); background: var(--bg-2); }
+    .btn:hover { border-color: var(--accent); }
+    .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn--primary:hover { filter: brightness(1.06); }
+
+    .hero { padding: clamp(3rem, 8vw, 5.5rem) 0 2rem; text-align: center; position: relative; }
+    .hero::before { content: ''; position: absolute; inset: -4rem 0 auto; height: 28rem; background: radial-gradient(ellipse at 50% 0%, rgb(245 184 61 / .14), transparent 65%); pointer-events: none; z-index: -1; }
+    .eyebrow { font: 600 .78rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+    .hero h1 { font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.05; letter-spacing: -.035em; margin: .9rem auto 0; max-width: 17ch; }
+    .hero p.lede { font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--text-dim); max-width: 46rem; margin: 1.2rem auto 0; }
+    .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
+    .note { margin-top: 1rem; color: var(--text-dim); font-size: .9rem; }
+
+    .shot { margin: 2.5rem auto 0; border: 1px solid var(--bg-3); border-radius: var(--radius); overflow: hidden; background: var(--bg-1); box-shadow: 0 40px 80px -40px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .02); }
+    .shot figcaption { padding: .7rem 1rem; font-size: .85rem; color: var(--text-dim); border-top: 1px solid var(--bg-3); text-align: left; }
+
+    section.block { padding: clamp(3.5rem, 8vw, 6rem) 0 0; }
+    section.block h2 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); letter-spacing: -.025em; line-height: 1.12; margin: .7rem 0 0; }
+    .sub { color: var(--text-dim); max-width: 46rem; margin: .8rem 0 0; }
+
+    .flow { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: .75rem; counter-reset: w; }
+    .flow li { counter-increment: w; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; }
+    .flow li::before { content: '0' counter(w); display: block; font: 600 .75rem/1 var(--mono); color: var(--accent); letter-spacing: .1em; }
+    .flow strong { display: block; margin-top: .6rem; font-size: 1.1rem; }
+    .flow span { display: block; margin-top: .35rem; color: var(--text-dim); font-size: .93rem; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; margin-top: 2rem; }
+    .card { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem; }
+    .card h3 { margin: 0; font-size: 1.08rem; }
+    .card p { margin: .5rem 0 0; color: var(--text-dim); font-size: .96rem; }
+
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: .75rem; margin-top: 2rem; list-style: none; padding: 0; }
+    .gallery figure { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; }
+    .gallery figcaption { padding: .55rem .8rem; font-size: .85rem; color: var(--text-dim); background: var(--bg-1); border-top: 1px solid var(--line); }
+
+    .ai { display: grid; gap: clamp(1.5rem, 4vw, 3rem); margin-top: 2rem; }
+    @media (min-width: 860px) { .ai { grid-template-columns: 1fr 1fr; } }
+    .ai .card { padding: 1.6rem; }
+    .quote { font: 500 1.02rem/1.5 var(--mono); color: var(--text); background: var(--bg-2); border-left: 3px solid var(--accent); border-radius: 8px; padding: .8rem 1rem; margin: 1rem 0 0; }
+    .quote + .quote { margin-top: .5rem; }
+
+    .final { margin: clamp(3.5rem, 8vw, 6rem) 0 0; background: linear-gradient(180deg, var(--bg-1), var(--bg-2)); border: 1px solid var(--line); border-radius: 18px; padding: clamp(2rem, 5vw, 3.2rem); text-align: center; }
+    .final h2 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.2rem); letter-spacing: -.02em; }
+    .final p { color: var(--text-dim); margin: .7rem auto 0; max-width: 40rem; }
+    .final .small { font-size: .9rem; margin-top: 1.4rem; }
+
+    footer { margin-top: 4rem; padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--text-dim); font-size: .9rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; }
+    footer p { margin: 0; max-width: 46rem; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./">DIRECTOR</a>
+      <nav class="links" aria-label="Page">
+        <a class="hide-sm" href="#workflow">How it works</a>
+        <a class="hide-sm" href="#ai">AI editing</a>
+        <a href="https://github.com/l0lsec/director">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <p class="eyebrow">Video studio for the Mac</p>
+      <h1>Talk to the camera. Director does the editing.</h1>
+      <p class="lede">Write the script, read it off a teleprompter that sits under your webcam, and let Director cut, caption, frame and export. Reels, Shorts and full YouTube episodes. Everything runs on your Mac: no subscription, no upload.</p>
+      <div class="cta">
+        <a class="btn btn--primary" href="https://github.com/l0lsec/director/releases/latest">Download for Mac</a>
+        <a class="btn" href="https://github.com/l0lsec/director">View the source</a>
+      </div>
+      <p class="note">Free and open source. Apple Silicon, macOS 26 or later.</p>
+      <figure class="shot">
+        <img src="img/editor.jpg" width="1600" height="968" alt="Director's Edit workspace: the Motion panel on the left, a bar chart titled Where the money went in the preview, the motion graphic's settings on the right, and a timeline of graphics, titles, captions, B-roll, screen and camera lanes below.">
+        <figcaption>The Edit workspace: a bar chart made from three typed lines, editable on the right.</figcaption>
+      </figure>
+    </section>
+
+    <section class="block wrap" id="workflow" aria-labelledby="workflow-title">
+      <p class="eyebrow">Five workspaces</p>
+      <h2 id="workflow-title">From idea to export, in the order you work.</h2>
+      <ol class="flow">
+        <li><strong>Swipe</strong><span>Import reference reels and see their pacing and structure: hook, setup, payoff, call to action.</span></li>
+        <li><strong>Script</strong><span>Write or draft scripts, keep versions, pick hooks, and see the runtime at your reading speed.</span></li>
+        <li><strong>Record</strong><span>A teleprompter under your camera that follows your voice. Records camera, mic and screen.</span></li>
+        <li><strong>Edit</strong><span>A lane-based timeline, editing by transcript, captions, graphics and sound.</span></li>
+        <li><strong>Export</strong><span>Presets for Reels, Shorts and YouTube, loudness-normalized, with subtitles and chapters.</span></li>
+      </ol>
+    </section>
+
+    <section class="block wrap" id="edit" aria-labelledby="edit-title">
+      <p class="eyebrow">Editing</p>
+      <h2 id="edit-title">The tedious part, handled.</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>AutoCut and Make Reel</h3>
+          <p>Pauses, filler words and retakes come out on their own. One click builds a first cut from a recording.</p>
+        </article>
+        <article class="card">
+          <h3>Shorts from long videos</h3>
+          <p>Director finds the moments that stand on their own in a podcast or episode, explains each score, and turns the ones you pick into vertical shorts with captions and framing.</p>
+        </article>
+        <article class="card">
+          <h3>Speaker layout</h3>
+          <p>For interviews and podcasts, it cuts to whoever is talking from lip movement and stacks both people during quick exchanges.</p>
+        </article>
+        <article class="card">
+          <h3>Edit by transcript</h3>
+          <p>Delete words in the transcript and the video follows. Captions come with styles you can change.</p>
+        </article>
+        <article class="card">
+          <h3>Look and sound</h3>
+          <p>Color and LUTs, zoom, masks, background removal, speed ramps, music ducking, voice clean-up, and upscaling up to 4x with Apple's super resolution.</p>
+        </article>
+        <article class="card">
+          <h3>Learn from what you post</h3>
+          <p>Log views and watch time for your shorts, and Director shows what your audience watched and scores new moments by how similar posts did.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block wrap" id="motion" aria-labelledby="motion-title">
+      <p class="eyebrow">Motion graphics</p>
+      <h2 id="motion-title">Type a few lines, get an animated graphic.</h2>
+      <p class="sub">Paste "Rent: 1400" lines and get a bar chart that grows to its values. Type "Idea -&gt; Edit -&gt; Post" and get a flow that draws itself in. Director also suggests graphics from what you said and drops them in at the moment you say it.</p>
+      <ul class="gallery">
+        <li><figure><img src="img/motion-bars.jpg" width="800" height="450" loading="lazy" alt="Bar chart titled Where the money went, with Rent 1,400, Food 700 and Apps 350."><figcaption>Bars</figcaption></figure></li>
+        <li><figure><img src="img/motion-stat.jpg" width="800" height="450" loading="lazy" alt="A large 73% that counts up, over the words of people never save."><figcaption>Stat</figcaption></figure></li>
+        <li><figure><img src="img/motion-list.jpg" width="800" height="450" loading="lazy" alt="A list titled Three habits that work, with three points."><figcaption>List</figcaption></figure></li>
+        <li><figure><img src="img/motion-title.jpg" width="800" height="450" loading="lazy" alt="A kinetic title reading The one habit that changed everything, with a highlight under it."><figcaption>Title</figcaption></figure></li>
+        <li><figure><img src="img/motion-flow.jpg" width="800" height="450" loading="lazy" alt="Five boxes, Idea, Script, Record, Edit and Post, joined by arrows."><figcaption>Flow</figcaption></figure></li>
+      </ul>
+    </section>
+
+    <section class="block wrap" id="ai" aria-labelledby="ai-title">
+      <p class="eyebrow">AI editing</p>
+      <h2 id="ai-title">Edit by chatting, or plug in your own AI.</h2>
+      <div class="ai">
+        <article class="card">
+          <h3>The Assistant panel</h3>
+          <p>Press Cmd+J and say what you want. Claude reads the timeline and transcript, makes the edits and tells you what changed.</p>
+          <p class="quote">"remove the long pauses"</p>
+          <p class="quote">"cut to whoever is talking"</p>
+          <p class="quote">"add a title over the hook and captions for the whole thing"</p>
+        </article>
+        <article class="card">
+          <h3>Claude Code, Claude Desktop or any MCP client</h3>
+          <p>Turn on Connect an AI in Settings and copy the setup line. Your assistant gets every editing operation, 107 tools in all, on 127.0.0.1 behind a token.</p>
+          <p>In Ask mode every change waits for your approval. In Auto mode changes apply at once, and one click reverts everything an assistant did. Either way, every change is one undo step.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block wrap" id="privacy" aria-labelledby="privacy-title">
+      <p class="eyebrow">Privacy</p>
+      <h2 id="privacy-title">Your footage never leaves your Mac.</h2>
+      <p class="sub">Transcription, face tracking and background removal run on device. When you use Claude features, only text is sent (script text, your messages, transcript words and a description of the timeline), and a privacy guard blocks file paths, file names and media from every request. Claude features use your own Anthropic API key, kept in the macOS Keychain; everything else works without one.</p>
+    </section>
+
+    <section class="wrap">
+      <div class="final">
+        <h2>Make your next video with Director.</h2>
+        <p>Download the latest release, unzip it, and move Director to Applications.</p>
+        <div class="cta">
+          <a class="btn btn--primary" href="https://github.com/l0lsec/director/releases/latest">Download for Mac</a>
+        </div>
+        <p class="small">If macOS says it can't check the app the first time, right-click Director and choose Open.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>MIT licensed. Packaged builds include FFmpeg under the GPL; see <a href="https://github.com/l0lsec/director/blob/main/THIRD-PARTY-NOTICES.md">third-party notices</a>.</p>
+      <p>Made by <a href="https://sedriclouissaint.com/projects/">Sedric Louissaint</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
